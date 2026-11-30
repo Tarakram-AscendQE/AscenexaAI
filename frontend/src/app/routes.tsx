@@ -1,6 +1,7 @@
 import { lazy, type ComponentType } from 'react';
 import AboutPage from '@/pages/AboutPage';
 import AiDlcPage from '@/pages/AiDlcPage';
+import BlogsPage from '@/pages/BlogsPage';
 import ContactPage from '@/pages/ContactPage';
 import HomePage from '@/pages/HomePage';
 import NotFoundPage from '@/pages/NotFoundPage';
@@ -90,6 +91,18 @@ export const ROUTES: readonly AppRoute[] = [
       title: 'Decision Grade: is your AI bet decision-grade? | AscenexaAI',
       description:
         'A free tool for CIOs, CTOs and strategy leads. Seven questions give a first read; a full pass gives a verdict, a payback month and a decision brief.',
+    },
+  },
+  {
+    id: 'blogs',
+    path: '/blogs',
+    file: 'blogs.html',
+    // Placeholder page: keep it out of the sitemap until the blog has content.
+    indexable: false,
+    Component: BlogsPage,
+    meta: {
+      title: 'Blogs | AscenexaAI',
+      description: 'Articles from AscenexaAI on building useful, dependable AI.',
     },
   },
   {

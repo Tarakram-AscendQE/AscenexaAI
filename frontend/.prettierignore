@@ -5,3 +5,4 @@ playwright-report
 test-results
 public
 src/features/decision-grade/logic/__tests__/fixtures
+.impeccable/

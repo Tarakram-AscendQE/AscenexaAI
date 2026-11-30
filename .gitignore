@@ -35,3 +35,6 @@ Thumbs.db
 /docs/feedback-preview/
 /docs/previews/
 /docs/deliverables-package-notes.txt
+
+# Design-check hook cache
+.impeccable/

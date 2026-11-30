@@ -28,12 +28,17 @@ Details that matter:
 | `/ai-dlc`         | `pages/AiDlcPage.tsx`          | `ai-dlc.html`          |
 | `/services`       | `pages/ServicesPage.tsx`       | `services.html`        |
 | `/decision-grade` | `pages/DecisionGradePage.tsx`  | `decision-grade.html`  |
+| `/blogs`          | `pages/BlogsPage.tsx`          | `blogs.html`           |
+| `/blogs/:slug`    | `pages/BlogArticlePage.tsx`    | `blog-article.html` (one shell for every article) |
+| `/blogs/login`    | `pages/StudioPage.tsx`         | `blogs/login.html` (noindex; `/studio` redirects here) |
 | `/about`          | `pages/AboutPage.tsx`          | `about.html`           |
 | `/contact`        | `pages/ContactPage.tsx`        | `contact.html`         |
 | `/privacy`        | `pages/PrivacyPage.tsx`        | `privacy.html`         |
 | anything else     | `pages/NotFoundPage.tsx`       | `404.html` (status 404) |
 
 v1 addresses such as `/solutions.html` redirect permanently to `/solutions`. Links shared before the upgrade keep working, including `#anchors`, `/contact?topic=…` and the Decision Grade deep links.
+
+Every `/blogs/<slug>` address except `/blogs/login` is served `blog-article.html` (by nginx and the preview server); the page then loads the article from the API by its slug. A route with a parameter sets `renderAt`, the address it is pre-rendered at.
 
 **Adding a page:** create `src/pages/NewPage.tsx` (wrap it in `<Page>`), add an entry to `ROUTES` with its title and description, and link to it. Header and footer are shared components, so navigation changes happen once.
 
@@ -51,12 +56,12 @@ features/decision-grade/
 ```
 
 - **The rules are a port, not a rewrite.** `logic/__tests__/parity.test.ts` runs the original `dg-logic.js` (kept as a fixture) and the TypeScript port side by side, on the samples and on 4,000 seeded random bets. It also compares money formatting, sanitising of hostile input and triage links. To change a rule on purpose, change both and say why in the commit.
-- **Nothing leaves the browser.** Bets are kept in `localStorage` under `decision-grade-v2`, the v1 key, so existing visitors keep their bets. Every bet read from storage, a backup or a colleague passes through `sanitize()`. The CSP sets `connect-src 'none'`.
+- **Nothing leaves the browser.** Bets are kept in `localStorage` under `decision-grade-v2`, the v1 key, so existing visitors keep their bets. Every bet read from storage, a backup or a colleague passes through `sanitize()`. The page makes no network requests (the CSP allows connections only to the site's own `/api`, which the tool never calls).
 - **Deep links:** `/decision-grade#triage=yypyyyp` (seven y/p/n answers), `#sample=claims&view=brief`, or a step name such as `#score`.
 
 ## Security
 
-- Content-Security-Policy allows only the site's own files: no inline scripts, no network calls, no framing. It is defined once in `scripts/security-headers.ts` and mirrored in `nginx/security-headers.conf` and `public/_headers`, and a unit test fails if they drift.
+- Content-Security-Policy allows only the site's own files: no inline scripts, network requests only to the site's own `/api` (`connect-src 'self'`), no framing. It is defined once in `scripts/security-headers.ts` and mirrored in `nginx/security-headers.conf` and `public/_headers`, and a unit test fails if they drift.
 - No cookies, analytics or third-party requests. If that changes, update the CSP, `PrivacyPage.tsx` and the footer line together.
 - The Docker image runs as a non-root user, works with a read-only filesystem and drops all capabilities in `docker-compose.yml`.
 - No source maps are published.
@@ -74,6 +79,20 @@ Styling is **Tailwind CSS v4**, utility-first.
 
 Visual parity with v1 is checked by diffing full-page screenshots of every page, every Decision Grade step, the brief in print mode and key interactions, at 1280 px and 390 px, plus a comparison of all visible text. Everything matches pixel for pixel except one intentional difference: the privacy and not-found pages keep their side padding on phones (v1 lost it to a CSS override, so text touched the screen edge).
 
-## Backend (future)
+## Blog and backend
 
-The frontend has no server dependency today. When an API is added (`backend/`), serve it under `/api/` from the same origin so the CSP only needs `connect-src 'self'`. Add the service to `docker-compose.yml` and a proxy rule to `nginx/default.conf`.
+The blog is the only part of the site that talks to a server. Everything else stays static.
+
+```
+browser ──► nginx (frontend image, :8080)
+              ├─ pages, /static, /assets        served from the pre-rendered build
+              ├─ /blogs/<slug>                   blog-article.html (static shell)
+              └─ /api/*, /uploads/*  ──proxy──►  backend (Express, :4000) ──► MySQL
+                                                             └──► images: volume, or S3/R2
+```
+
+- **Same origin.** The API sits behind the site's own nginx (and Vite's dev proxy, and the preview server's `API_ORIGIN`), so there is no CORS and the CSP only adds `connect-src 'self'`. If the backend is down, the static site still serves; blog pages show a retry message.
+- **Public pages** (`/blogs`, `/blogs/:slug`) are pre-rendered shells that fetch articles in the browser. Article bodies are TipTap JSON, rendered by `features/blog/RichText.tsx` into plain React elements (no HTML injection, unsafe links and images dropped), so readers never download the editor.
+- **The studio** (`/blogs/login`, noindex, not linked) signs in against `/api/auth/login` and keeps the JWT in `sessionStorage` for the tab. The TipTap editor is its own lazy chunk (about 135 kB gzipped), loaded only when an author opens it.
+- **The API** (`backend/`) validates every write (lengths, safe link and image schemes), checks uploads by their bytes (PNG, JPEG, WebP, GIF; no SVG), rate-limits failed sign-ins and runs against MySQL. The schema is the previous site's (`backend/db/schema.sql`), so its existing data can be reused. See [backend/README.md](../backend/README.md).
+- **No database yet.** Without `DB_HOST` the API starts and answers 503 on blog routes. `BLOG_STORE=memory` runs it without a database for development; the Playwright tests use that mode, so they exercise the real API.

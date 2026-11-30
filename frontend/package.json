@@ -25,6 +25,11 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@tiptap/extension-image": "3.34.0",
+    "@tiptap/extensions": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/react": "3.34.0",
+    "@tiptap/starter-kit": "3.34.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router": "7.18.7"

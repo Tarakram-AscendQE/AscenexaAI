@@ -26,3 +26,10 @@ if (typeof HTMLDialogElement !== 'undefined' && !(HTMLDialogElement.prototype as
 // jsdom has no scrolling.
 window.scrollTo = () => {};
 Element.prototype.scrollIntoView = () => {};
+
+// jsdom has no layout. ProseMirror (the blog editor) measures ranges to scroll the selection into view.
+const range = Range.prototype as Partial<Range>;
+if (!range.getClientRects) range.getClientRects = () => Object.assign([], { item: () => null });
+if (!range.getBoundingClientRect) range.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+const doc = document as Partial<Document>;
+if (!doc.elementFromPoint) doc.elementFromPoint = () => null;

@@ -14,6 +14,15 @@ describe('routes', () => {
     expect(routeFor('/nope').id).toBe('not-found');
   });
 
+  it('serves every article address from the article route, and keeps the studio out of search results', () => {
+    expect(routeFor('/blogs').id).toBe('blogs');
+    expect(routeFor('/blogs/why-pilots-fail').id).toBe('blog-article');
+    expect(routeFor('/blogs/a/b').id).toBe('not-found');
+    expect(routeFor('/blogs/login').id).toBe('studio');
+    expect(headHtml(routeFor('/blogs/login'))).toContain('<meta name="robots" content="noindex, nofollow">');
+    expect(headHtml(routeFor('/blogs'))).not.toContain('noindex');
+  });
+
   it('gives every page a unique title, a description and an output file', () => {
     expect(new Set(ROUTES.map((r) => r.meta.title)).size).toBe(ROUTES.length);
     expect(new Set(ROUTES.map((r) => r.file)).size).toBe(ROUTES.length);

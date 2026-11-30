@@ -8,7 +8,15 @@ export default defineConfig(({ isSsrBuild }) => ({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-  server: { port: 5173, strictPort: true },
+  server: {
+    port: 5173,
+    strictPort: true,
+    // The blog API (backend/, `npm run dev:api`) on the same origin, as in production.
+    proxy: {
+      '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:4000', changeOrigin: false },
+      '/uploads': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:4000', changeOrigin: false },
+    },
+  },
   build: {
     target: 'es2022',
     // No public source maps in production builds.
@@ -39,7 +47,7 @@ export default defineConfig(({ isSsrBuild }) => ({
       exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/__tests__/fixtures/**', 'src/entry-*.tsx'],
       reporter: ['text-summary', 'html', 'lcov'],
       // Floors just under today's figures (unit tests only; Playwright covers the rest). Raise, never lower.
-      thresholds: { statements: 78, branches: 74, functions: 67, lines: 80 },
+      thresholds: { statements: 82, branches: 76, functions: 73, lines: 84 },
     },
   },
 }));

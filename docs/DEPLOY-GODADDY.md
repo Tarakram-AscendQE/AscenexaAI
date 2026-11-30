@@ -2,20 +2,19 @@
 
 The site runs as **one Node.js app**, deployed from GitHub: the server serves the pre-rendered website and the blog API from the same address. The blog uses the **MySQL database the platform creates for the app**; the app creates its two tables in it by itself.
 
-## 1. Build and start commands
+## 1. Build and start: nothing to set
 
-In the app's settings:
+GoDaddy Node.js Hosting has no command settings. On every deployment it runs, in order:
 
-| Setting           | Value                                   |
-| ----------------- | --------------------------------------- |
-| Branch            | `main`                                  |
-| Node.js version   | 22 or later                             |
-| Build command     | `npm ci --include=dev && npm run build` |
-| Start command     | `npm start`                             |
+1. `npm install` (dependencies only, no devDependencies)
+2. `npm run build`
+3. `npm start`
 
-`--include=dev` matters: the build needs Vite and TypeScript, which are development dependencies, and some platforms skip those when `NODE_ENV=production`.
+This repository is set up for that: `npm run build` installs the build tools (Vite, TypeScript, Tailwind) when they are missing, builds the site and the API, and `npm start` runs the production server. Apps run on Node.js 22.
 
-Do **not** use `npm run dev` on the server. It is the local development command (Vite and file watching) and fails there.
+**Pushing to GitHub does not redeploy.** After merging into `main`, pull the branch again in the Node.js Hosting dashboard (or `gddy hosting source github --app-id <id> --repo OWNER/REPO --branch main`), check the preview, then publish (`gddy hosting deployment publish --app-id <id>`).
+
+If the log shows `> ascenexaai@2.0.0 dev`, the platform is still running an old copy of the code: pull `main` again.
 
 ## 2. Environment variables
 
@@ -42,7 +41,7 @@ Then add:
 
 ## 3. Deploy
 
-Redeploy (or push to `main`). The log should show, in order:
+Pull `main` again and publish (step 1). The log should show, in order:
 
 ```
 [api] Listening on port … (store: mysql, images: local, site: …/frontend/dist).
@@ -98,4 +97,4 @@ The previous AscendQE blog used the same `blogs` columns. Export that table's da
 | `Database not ready (… ECONNREFUSED / ETIMEDOUT)`         | Wrong host or port, or TLS required (`DB_SSL=true`).                                    |
 | `DATABASE_URL must be a MySQL URL`                       | The variable points at another database type.                                           |
 | `Could not read package.json`                            | The app's root folder is not the repository root.                                       |
-| `ENOENT … watch '/app/backend/.env'`                      | The platform is running `npm run dev`. Set the start command to `npm start`.            |
+| `ENOENT … watch '/app/backend/.env'` or `> ascenexaai@2.0.0 dev` | The platform is running an old copy of the code: pull `main` again and publish.  |

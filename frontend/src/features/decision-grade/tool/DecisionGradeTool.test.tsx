@@ -12,13 +12,13 @@ function renderTool(hash = '') {
   );
 }
 
-const railStamp = () => document.querySelector('.rail .stamp');
+const railStamp = () => document.querySelector('[aria-label="Verdict and case status"] [data-stamp]');
 
 describe('Decision Grade tool', () => {
   it('opens a worked sample and computes its brief', async () => {
     renderTool('#sample=claims&view=brief');
     const brief = await screen.findByRole('article');
-    expect(within(brief).getByText('Now', { selector: '.stamp' })).toBeInTheDocument();
+    expect(within(brief).getByText('Now', { selector: '[data-stamp]' })).toBeInTheDocument();
     expect(brief).toHaveTextContent('Case status: Decision-grade, 8 of 8 conditions met.');
   });
 

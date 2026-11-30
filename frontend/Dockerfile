@@ -9,7 +9,8 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY frontend/package.json frontend/
-RUN npm ci --no-audit --no-fund
+COPY backend/package.json backend/
+RUN npm ci --no-audit --no-fund -w frontend --include-workspace-root=false
 
 # Public settings baked into the build (see frontend/.env.example).
 ARG VITE_SITE_URL=""

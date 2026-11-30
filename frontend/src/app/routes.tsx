@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react';
+import { matchPath } from 'react-router';
 import AboutPage from '@/pages/AboutPage';
 import AiDlcPage from '@/pages/AiDlcPage';
 import ContactPage from '@/pages/ContactPage';
@@ -25,11 +26,23 @@ export interface AppRoute {
   preload?: () => Promise<unknown>;
   /** Listed in sitemap.xml. */
   indexable: boolean;
+  /** Ask search engines not to index the page at all (the studio). */
+  noindex?: boolean;
+  /** Address to pre-render a route with parameters at (its static shell). */
+  renderAt?: string;
 }
 
 // The Decision Grade tool is the heaviest page; it is split into its own chunk.
 const loadDecisionGrade = () => import('@/pages/DecisionGradePage');
 const DecisionGradePage = lazy(loadDecisionGrade);
+// The blog pages fetch their articles from the API; each is its own small chunk.
+const loadBlogs = () => import('@/pages/BlogsPage');
+const BlogsPage = lazy(loadBlogs);
+const loadArticle = () => import('@/pages/BlogArticlePage');
+const BlogArticlePage = lazy(loadArticle);
+// The studio carries the rich-text editor: only signed-in authors download it.
+const loadStudio = () => import('@/pages/StudioPage');
+const StudioPage = lazy(loadStudio);
 
 export const ROUTES: readonly AppRoute[] = [
   {
@@ -93,6 +106,43 @@ export const ROUTES: readonly AppRoute[] = [
     },
   },
   {
+    id: 'blogs',
+    path: '/blogs',
+    file: 'blogs.html',
+    indexable: true,
+    Component: BlogsPage,
+    preload: loadBlogs,
+    meta: {
+      title: 'Blog: notes from the build | AscenexaAI',
+      description: 'Field notes, guides and case studies on AI products, agentic workflows and AI-DLC engineering, from the people doing the work.',
+    },
+  },
+  {
+    id: 'blog-article',
+    path: '/blogs/:slug',
+    // One static shell serves every article (nginx and the preview server fall back to it).
+    file: 'blog-article.html',
+    renderAt: '/blogs/__article__',
+    indexable: false,
+    Component: BlogArticlePage,
+    preload: loadArticle,
+    meta: {
+      title: 'Blog | AscenexaAI',
+      description: 'An article from the AscenexaAI blog on AI products, agentic workflows and AI-DLC engineering.',
+    },
+  },
+  {
+    id: 'studio',
+    // The previous site's address for the blog sign-in. /studio redirects here.
+    path: '/blogs/login',
+    file: 'blogs/login.html',
+    indexable: false,
+    noindex: true,
+    Component: StudioPage,
+    preload: loadStudio,
+    meta: { title: 'Blog studio | AscenexaAI', description: 'Sign in to write and publish articles on the AscenexaAI blog.' },
+  },
+  {
     id: 'about',
     path: '/about',
     file: 'about.html',
@@ -145,5 +195,5 @@ export function routeFor(pathname: string): AppRoute {
       .replace(/\/index\.html$/, '/')
       .replace(/\.html$/, '')
       .replace(/(.)\/+$/, '$1') || '/';
-  return ROUTES.find((r) => r.path === p) ?? NOT_FOUND;
+  return ROUTES.find((r) => r.path === p) ?? ROUTES.find((r) => r.path.includes(':') && matchPath(r.path, p)) ?? NOT_FOUND;
 }

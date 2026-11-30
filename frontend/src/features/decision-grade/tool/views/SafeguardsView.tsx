@@ -1,12 +1,13 @@
 import { RISK_NAMES, RISKS, type Guard } from '../../logic';
 import { GroupLabel, NavFoot, StepHead, TextField } from '../controls';
 import { useBet, useTool } from '../ToolContext';
+import * as t from '../ui';
 
 /** Risk, control and what to watch, for the risks a bet names. */
-export function RiskTable({ risks }: { risks: string[] }) {
+export function RiskTable({ risks, compact }: { risks: string[]; compact?: boolean }) {
   return (
-    <div className="tablewrap">
-      <table>
+    <div className={t.tablewrap}>
+      <table className={t.table(compact)}>
         <thead>
           <tr>
             <th>Risk</th>
@@ -42,22 +43,22 @@ export function SafeguardsView() {
 
   return (
     <>
-      <section className="sheet stack">
+      <section className={t.sheetStack}>
         <StepHead
           n={6}
           title="Set the safeguards"
           mins="4 minutes"
           lede="Name what could go wrong, what success looks like and when you would stop. A pilot without a stop rule is a launch."
         />
-        <div className="stack" style={{ gap: '6px' }}>
+        <div className="flex flex-col gap-1.5">
           <GroupLabel>Which risks apply to this bet? Pick at least two.</GroupLabel>
-          <div className="chips">
+          <div className={t.chips}>
             {RISK_NAMES.map((r, i) => (
               <button
                 key={r}
                 type="button"
                 id={`rk-${i}`}
-                className={g.risks.includes(r) ? 'on' : ''}
+                className={t.chip(g.risks.includes(r))}
                 aria-pressed={g.risks.includes(r)}
                 onClick={() => toggleRisk(r)}
               >
@@ -69,7 +70,7 @@ export function SafeguardsView() {
         {g.risks.length > 0 && (
           <>
             <RiskTable risks={g.risks} />
-            <p className="small muted">Starting controls. Adapt them with your risk team.</p>
+            <p className={t.smallMuted}>Starting controls. Adapt them with your risk team.</p>
           </>
         )}
         <TextField

@@ -42,8 +42,8 @@ export function ContextSwitcher<K extends string>({ tabs, selected, onSelect }: 
   };
 
   return (
-    <div className="contexts">
-      <div className="context-tabs" role="tablist" aria-orientation="vertical" aria-label="Your context">
+    <div className="grid grid-cols-[300px_minmax(0,1fr)] items-start gap-12 max-[860px]:grid-cols-[minmax(0,1fr)] max-[860px]:gap-5 no-js:grid-cols-[minmax(0,1fr)]">
+      <div className="flex flex-col gap-2 no-js:hidden" role="tablist" aria-orientation="vertical" aria-label="Your context">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -52,6 +52,7 @@ export function ContextSwitcher<K extends string>({ tabs, selected, onSelect }: 
             }}
             type="button"
             role="tab"
+            className="group cursor-pointer rounded-md border border-line bg-white px-4.5 py-4 text-left text-[19px] font-bold text-navy aria-selected:border-navy aria-selected:bg-navy aria-selected:text-white forced-colors:aria-selected:outline-2 forced-colors:aria-selected:-outline-offset-2 forced-colors:aria-selected:outline-[Highlight]"
             id={'tab-' + t.id}
             aria-controls={'panel-' + t.id}
             aria-selected={t.id === selected}
@@ -60,13 +61,20 @@ export function ContextSwitcher<K extends string>({ tabs, selected, onSelect }: 
             onKeyDown={onKeyDown}
           >
             {t.label}
-            <span>{t.sub}</span>
+            <span className="mt-0.5 block text-[14.5px] font-normal text-slate group-aria-selected:text-lime">{t.sub}</span>
           </button>
         ))}
       </div>
-      <div className="context-panels">
+      <div>
         {tabs.map((t) => (
-          <div key={t.id} className="context-panel" role="tabpanel" id={'panel-' + t.id} aria-labelledby={'tab-' + t.id} hidden={hydrated && t.id !== selected}>
+          <div
+            key={t.id}
+            className="rounded-lg border border-line bg-white p-8.5 max-[860px]:p-6 no-js:[&+&]:mt-4"
+            role="tabpanel"
+            id={'panel-' + t.id}
+            aria-labelledby={'tab-' + t.id}
+            hidden={hydrated && t.id !== selected}
+          >
             {t.panel}
           </div>
         ))}

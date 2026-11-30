@@ -12,6 +12,9 @@ playwright-report/
 test-results/
 blob-report/
 
+# Blog images uploaded during local runs of the API
+backend/uploads/
+
 # Environment (keep .env.example)
 .env
 .env.*
@@ -32,6 +35,10 @@ Thumbs.db
 # Kept locally, not in this repository (not needed to build or run the site)
 /brand/
 /legacy/
+/old code/
 /docs/feedback-preview/
 /docs/previews/
 /docs/deliverables-package-notes.txt
+
+# Design-check hook cache
+.impeccable/

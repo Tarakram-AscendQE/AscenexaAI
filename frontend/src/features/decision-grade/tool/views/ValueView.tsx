@@ -1,6 +1,8 @@
 import { formatMoney, payText, valueCalc, type Bet, type ValueInputs } from '../../logic';
 import { Chips, GroupLabel, NavFoot, NumberField, ProofBox, StepHead, TextField } from '../controls';
 import { useBet, useTool } from '../ToolContext';
+import { cx } from '@/lib/cx';
+import * as t from '../ui';
 
 type NumKey = 'vol' | 'mins' | 'rate' | 'per' | 'review' | 'bank' | 'build' | 'run' | 'ramp';
 const CASES = ['Low', 'Expected', 'High'] as const;
@@ -9,14 +11,12 @@ const CASES = ['Low', 'Expected', 'High'] as const;
 export function ValueRange({ b, compact }: { b: Bet; compact?: boolean }) {
   const c = valueCalc(b);
   return (
-    <div className="range">
+    <div className="grid grid-cols-3 gap-2.5 max-[520px]:grid-cols-[minmax(0,1fr)]">
       {CASES.map((n, i) => (
-        <div key={n} className={i === 1 ? 'mid' : ''}>
-          <span className="small muted">{n}</span>
-          <span className="num" style={compact ? { fontSize: '18px' } : undefined}>
-            {formatMoney(c.net[i], b.value.cur)}
-          </span>
-          <span className="small muted">{compact ? payText(c.pay[i]) : 'Payback: ' + payText(c.pay[i])}</span>
+        <div key={n} className={cx('rounded-[5px] border p-3', i === 1 ? 'border-navy bg-lime-wash print:[print-color-adjust:exact]' : 'border-line')}>
+          <span className={t.smallMuted}>{n}</span>
+          <span className={cx('block font-bold text-navy tabular-nums', compact ? 'text-[18px]' : 'text-[25px]')}>{formatMoney(c.net[i], b.value.cur)}</span>
+          <span className={t.smallMuted}>{compact ? payText(c.pay[i]) : 'Payback: ' + payText(c.pay[i])}</span>
         </div>
       ))}
     </div>
@@ -37,21 +37,18 @@ export function ValueView() {
   });
 
   const tri = (label: string, k: 'imp' | 'adopt', hint: string) => (
-    <div className="stack" style={{ gap: '5px' }}>
+    <div className="flex flex-col gap-[5px]">
       <GroupLabel>
         {label}
-        <span className="muted" style={{ fontWeight: 400 }}>
-          {' '}
-          {hint}
-        </span>
+        <span className={`${t.muted} font-normal`}> {hint}</span>
       </GroupLabel>
-      <div className="tri">
+      <div className={t.tri}>
         {CASES.map((n, i) => (
           <NumberField
             key={n}
             id={`t-value.${k}${i}`}
             label={`${n} %`}
-            inputLabel={<span className="h">{n} %</span>}
+            inputLabel={<span className={t.hint}>{n} %</span>}
             max={100}
             value={v[k][i] ?? null}
             onChange={(x) => update((bb) => void (bb.value[k][i] = x))}
@@ -63,14 +60,14 @@ export function ValueView() {
 
   return (
     <>
-      <section className="sheet stack">
+      <section className={t.sheetStack}>
         <StepHead
           n={4}
           title="Size the value"
           mins="8 minutes"
           lede="A range, net of what it costs to build and run, with a payback month. A single number is a promise you cannot keep."
         />
-        <div className="stack" style={{ gap: '6px' }}>
+        <div className="flex flex-col gap-1.5">
           <GroupLabel>Where does the value come from?</GroupLabel>
           <Chips<ValueInputs['mode']>
             id="value.mode"
@@ -82,7 +79,7 @@ export function ValueView() {
             onChange={(mode) => update((x) => void (x.value.mode = mode))}
           />
         </div>
-        <div className="grid2">
+        <div className={t.grid2}>
           <NumberField id="v-vol" label="Cases per month" hint="Emails, requests, orders, claims" {...num('vol')} />
           {time ? (
             <>
@@ -103,7 +100,7 @@ export function ValueView() {
         </div>
         {tri(time ? 'Time saved per case' : 'Share of that money the AI captures', 'imp', 'when it is used')}
         {tri('Adoption', 'adopt', 'share of cases where it is used, once ramped')}
-        <div className="grid2">
+        <div className={t.grid2}>
           {time && (
             <>
               <NumberField id="v-review" label="Saved time lost to review, %" hint="Human checking is not free" {...num('review', 100)} />
@@ -121,24 +118,24 @@ export function ValueView() {
         </div>
         <ProofBox k="val" />
       </section>
-      <section className="sheet stack">
-        <h3>What your numbers say</h3>
-        <div className="stack">
+      <section className={t.sheetStack}>
+        <h3 className={t.sheetH3}>What your numbers say</h3>
+        <div className={t.stack}>
           {c.ok ? (
             <>
               <ValueRange b={b} />
-              <p className="small muted">
+              <p className={t.smallMuted}>
                 Net position after the first twelve months, including the build cost. Once ramped, the expected case nets {formatMoney(c.steady, v.cur)} a
                 month. Value confidence: <b>{c.conf}</b>.
               </p>
               {c.flags.map((f) => (
-                <div key={f.k} className={f.bad ? 'flag bad' : 'flag'}>
+                <div key={f.k} className={t.flag(!!f.bad)}>
                   {f.t}
                 </div>
               ))}
             </>
           ) : (
-            <p className="muted">Fill in the volume, the value per case and both ranges to see the result.</p>
+            <p className={t.muted}>Fill in the volume, the value per case and both ranges to see the result.</p>
           )}
         </div>
       </section>

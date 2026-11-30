@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { cx } from '@/lib/cx';
 
 interface PageProps {
   children: ReactNode;
@@ -12,7 +11,7 @@ interface PageProps {
  */
 export function Page({ children, className }: PageProps) {
   return (
-    <main id="main" className={cx('page', className)} tabIndex={-1}>
+    <main id="main" className={className} tabIndex={-1}>
       {children}
     </main>
   );

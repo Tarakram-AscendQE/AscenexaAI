@@ -1,8 +1,10 @@
+import { verdictText } from '@/components/ui/verdict';
 import { useState } from 'react';
 import { caseCheck, newBet, sample, SAMPLES, verdict } from '../../logic';
 import { stampText } from '../brief';
 import { Stamp } from '../controls';
 import { useTool } from '../ToolContext';
+import * as t from '../ui';
 
 /** The tool's start screen: what it does, three worked samples, and the visitor's saved bets. */
 export function StartView() {
@@ -12,40 +14,45 @@ export function StartView() {
 
   return (
     <>
-      <section className="hero">
-        <div className="stack" style={{ gap: '20px' }}>
-          <span className="eyebrow">A free tool from AscenexaAI</span>
-          <h2 className="hero-title">Is your AI bet decision-grade?</h2>
-          <p className="lede" style={{ fontSize: '18px' }}>
+      <section className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] items-start gap-11 pt-4 pb-8 max-[860px]:grid-cols-[minmax(0,1fr)]">
+        <div className="flex flex-col gap-5">
+          <span className={t.eyebrow}>A free tool from AscenexaAI</span>
+          <h2 className="text-[clamp(40px,6.2vw,72px)] leading-none tracking-[-.04em]">Is your AI bet decision-grade?</h2>
+          <p className={`${t.lede} text-[18px]`}>
             Seven questions give you a first read in two minutes. A full pass turns it into a verdict, a payback month and a brief your steering committee can
             act on, with every claim marked as proven or assumed.
           </p>
-          <div className="row">
-            <button type="button" className="btn" onClick={startBet}>
+          <div className={t.row}>
+            <button type="button" className={t.btn.primary} onClick={startBet}>
               Start a two-minute triage
             </button>
-            <span className="muted small">The full pass takes about 30 minutes more.</span>
+            <span className={t.smallMuted}>The full pass takes about 30 minutes more.</span>
           </div>
-          <ul className="plain facts">
+          <ul className={t.factsList}>
             <li>Free, with no sign-up and nothing to install.</li>
             <li>Runs in your browser. Nothing you type leaves this page.</li>
             <li>For CIOs, CTOs and the strategy leads who prepare their decisions.</li>
           </ul>
         </div>
-        <div className="dockets">
-          <span className="eyebrow">Or open a worked sample</span>
+        <div className="flex flex-col gap-3">
+          <span className={t.eyebrow}>Or open a worked sample</span>
           {SAMPLES.map(([k, industry]) => {
             const b = sample(k);
             const v = verdict(b);
             const c = caseCheck(b);
             return (
-              <button key={k} type="button" className="docket" onClick={() => openSample(k)}>
+              <button
+                key={k}
+                type="button"
+                className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-white p-4.5 text-left hover:border-navy max-[480px]:grid-cols-[minmax(0,1fr)]"
+                onClick={() => openSample(k)}
+              >
                 <span>
-                  <span className="tag">{industry} sample</span>
+                  <span className={t.tag}>{industry} sample</span>
                   <br />
-                  <span className="nm">{b.name}</span>
+                  <span className="text-[17px] font-bold text-navy">{b.name}</span>
                   <br />
-                  <span className="small muted">
+                  <span className={t.smallMuted}>
                     {v.stage === 'deep' ? `Full pass. Case: ${c.label.toLowerCase()}, ${c.met} of 8 conditions met` : 'Triage only'}
                   </span>
                 </span>
@@ -53,33 +60,33 @@ export function StartView() {
               </button>
             );
           })}
-          <p className="small muted">Samples are invented. Open one and change anything to see the verdict move.</p>
+          <p className={t.smallMuted}>Samples are invented. Open one and change anything to see the verdict move.</p>
         </div>
       </section>
 
       {model.bets.length > 0 && (
-        <section className="sheet stack">
-          <h2>Your bets</h2>
+        <section className={t.sheetStack}>
+          <h2 className={t.sheetH2}>Your bets</h2>
           {model.bets.map((b) => {
             const v = verdict(b);
             return (
-              <div key={b.id} className="row" style={{ justifyContent: 'space-between', borderTop: '1px solid var(--rule)', paddingTop: '12px' }}>
+              <div key={b.id} className={`${t.row} justify-between border-t border-line pt-3`}>
                 <span>
                   {b.sample && (
                     <>
-                      <span className="tag">Sample</span>{' '}
+                      <span className={t.tag}>Sample</span>{' '}
                     </>
                   )}
                   <b>{b.name || 'Untitled bet'}</b>
                 </span>
-                <span className="row">
-                  <b className={'v-' + v.code}>{stampText(v)}</b>
-                  <button type="button" className="btn ghost sm" onClick={() => openBet(b.id)}>
+                <span className={t.row}>
+                  <b className={verdictText(v.code)}>{stampText(v)}</b>
+                  <button type="button" className={t.btn.ghostSm} onClick={() => openBet(b.id)}>
                     Open
                   </button>
                   <button
                     type="button"
-                    className="btn ghost sm"
+                    className={t.btn.ghostSm}
                     onClick={() => {
                       if (confirming === b.id) {
                         setConfirming(null);
@@ -93,29 +100,29 @@ export function StartView() {
               </div>
             );
           })}
-          <div className="row">
-            <button type="button" className="btn ghost" onClick={() => go('compare')}>
+          <div className={t.row}>
+            <button type="button" className={t.btn.ghost} onClick={() => go('compare')}>
               Compare bets
             </button>
-            <button type="button" className="btn ghost" onClick={openBackup}>
+            <button type="button" className={t.btn.ghost} onClick={openBackup}>
               Back up or restore
             </button>
           </div>
         </section>
       )}
 
-      <section className="sheet stack method">
-        <h2>What a decision-grade case needs</h2>
-        <p className="lede">
+      <section className={`${t.sheetStack} mt-7`}>
+        <h2 className={t.sheetH2}>What a decision-grade case needs</h2>
+        <p className={t.lede}>
           Eight conditions. The tool counts them. It does not blend them into a score, because a strong prize cannot make up for a missing owner.
         </p>
-        <ol className="conds">
+        <ol className="grid grid-cols-2 gap-x-8 [counter-reset:c] *:flex *:gap-3 *:border-t *:border-line *:py-[11px] *:font-bold *:text-navy *:[counter-increment:c] *:before:min-w-3.5 *:before:text-green *:before:tabular-nums *:before:content-[counter(c)] max-[640px]:grid-cols-[minmax(0,1fr)]">
           {conditions.map((i) => (
             <li key={i.label}>{i.label}</li>
           ))}
         </ol>
-        <p className="small muted">
-          The verdict bars are judgement calls by the tool’s authors and have not been calibrated against outcomes. Use the verdict to structure the discussion,
+        <p className={t.smallMuted}>
+          The verdict bars are judgement calls by the tool's authors and have not been calibrated against outcomes. Use the verdict to structure the discussion,
           not to end it.
         </p>
       </section>

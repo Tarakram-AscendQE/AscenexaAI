@@ -1,6 +1,7 @@
 import { READY } from '../../logic';
 import { Heat, NavFoot, ProofBox, Seg, StepHead } from '../controls';
 import { useBet, useTool } from '../ToolContext';
+import * as t from '../ui';
 
 export function ReadinessView() {
   const b = useBet();
@@ -8,7 +9,7 @@ export function ReadinessView() {
 
   return (
     <>
-      <section className="sheet stack">
+      <section className={t.sheetStack}>
         <StepHead
           n={5}
           title="Check readiness"
@@ -19,27 +20,28 @@ export function ReadinessView() {
           <Heat b={b} />
         </div>
       </section>
-      <section className="sheet">
+      <section className={t.sheet}>
         {READY.map((d, i) => {
           const r = b.ready[i]!;
           return (
-            <div key={d.name} className="rd" style={i === 0 ? { borderTop: 0, paddingTop: 0 } : undefined}>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
+            <div key={d.name} className="flex flex-col gap-2 border-t border-line py-4 first:border-t-0 first:pt-0">
+              <div className={`${t.row} justify-between`}>
                 <div>
-                  <div style={{ fontWeight: 600 }}>{d.name}</div>
-                  <div className="small muted">{d.question}</div>
+                  <div className="font-semibold">{d.name}</div>
+                  <div className={t.smallMuted}>{d.question}</div>
                 </div>
                 <Seg id={`ready.${i}.s`} name={d.name} value={r.s} onChange={(s) => update((x) => void (x.ready[i]!.s = s))} />
               </div>
-              <div className="small muted">
+              <div className={t.smallMuted}>
                 1 = {d.at1}. 3 = {d.at3}. 5 = {d.at5}.
               </div>
               {r.s != null && r.s <= 3 && (
-                <div className={r.s <= 2 ? 'flag bad' : 'flag'}>
+                <div className={t.flag(r.s <= 2)}>
                   <b>{r.s === 1 ? 'Blocker. ' : r.s === 2 ? 'Fix before starting. ' : 'Fix as you scale. '}</b>
                   {d.fix(b)}
-                  <div style={{ marginTop: '8px', maxWidth: '340px' }}>
+                  <div className="mt-2 max-w-[340px]">
                     <input
+                      className={t.input}
                       type="text"
                       id={`ro-${i}`}
                       value={r.owner}

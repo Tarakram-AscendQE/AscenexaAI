@@ -13,6 +13,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend:
+    name: Backend (lint, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check -w backend
+      - run: npm run lint -w backend
+      - run: npm run typecheck -w backend
+      - run: npm run test -w backend
+      - run: npm run build -w backend
+
   frontend:
     name: Frontend (lint, types, tests, build, browser tests)
     runs-on: ubuntu-latest
@@ -24,11 +41,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
+      - run: npm run format:check -w frontend
+      - run: npm run lint -w frontend
+      - run: npm run typecheck -w frontend
       - run: npm run test:coverage -w frontend
-      - run: npm run build
+      - run: npm run build -w frontend
         env:
           VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
           VITE_CONTACT_EMAIL: ${{ vars.VITE_CONTACT_EMAIL }}
@@ -48,9 +65,9 @@ jobs:
           retention-days: 7
 
   docker:
-    name: Docker image (build and smoke test)
+    name: Docker images (build and smoke test)
     runs-on: ubuntu-latest
-    needs: frontend
+    needs: [frontend, backend]
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -64,3 +81,15 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/no-such-page)" = 404
           test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/solutions.html)" = 301
           curl -sI http://localhost:8080/ | grep -qi "content-security-policy: default-src 'self'"
+          curl -fsS -o /dev/null http://localhost:8080/blogs
+          curl -fsS -o /dev/null http://localhost:8080/blogs/any-article
+          # No backend in this run: the site still serves, and /api/ answers 502.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/blogs)" = 502
+      - run: docker build -f backend/Dockerfile -t ascenexaai-backend:ci .
+      - name: Smoke test the API container (no database configured)
+        run: |
+          docker run -d --name api -p 4000:4000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true \
+            -e JWT_SECRET=ci-only-secret-ci-only-secret-ci-only-secret ascenexaai-backend:ci
+          for i in $(seq 1 30); do curl -fsS http://localhost:4000/healthz && break; sleep 1; done
+          curl -fsS http://localhost:4000/api/health | grep -q '"database":"not-configured"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:4000/api/blogs)" = 503

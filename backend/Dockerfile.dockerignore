@@ -1,0 +1,15 @@
+# Build context for backend/Dockerfile: package manifests and backend/ only.
+**/node_modules
+**/dist
+**/coverage
+backend/uploads
+**/.env
+**/.env.*
+!**/.env.example
+.git
+frontend/*
+!frontend/package.json
+legacy
+brand
+docs
+old code

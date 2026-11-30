@@ -1,6 +1,7 @@
 import { frameChecks, type Frame } from '../../logic';
 import { Chips, GroupLabel, NavFoot, StepHead, TextField } from '../controls';
 import { useBet, useTool } from '../ToolContext';
+import * as t from '../ui';
 
 export function FrameView() {
   const b = useBet();
@@ -14,7 +15,7 @@ export function FrameView() {
 
   return (
     <>
-      <section className="sheet stack">
+      <section className={t.sheetStack}>
         <StepHead
           n={2}
           title="Frame the bet"
@@ -28,7 +29,7 @@ export function FrameView() {
           value={b.org}
           onChange={(v) => update((x) => void (x.org = v))}
         />
-        <div className="grid2">
+        <div className={t.grid2}>
           <TextField
             id="f-from"
             label="It starts when"
@@ -44,7 +45,7 @@ export function FrameView() {
             onChange={setFrame('to')}
           />
         </div>
-        <div className="grid2">
+        <div className={t.grid2}>
           <TextField id="f-owner" label="Accountable owner" placeholder="Head of Claims Operations" value={f.owner} onChange={setFrame('owner')} />
           <TextField
             id="f-users"
@@ -55,7 +56,7 @@ export function FrameView() {
           />
         </div>
         <TextField id="f-kpi" label="The metric that would move" placeholder="Average handling time per email" value={f.kpi} onChange={setFrame('kpi')} />
-        <div className="stack" style={{ gap: '6px' }}>
+        <div className="flex flex-col gap-1.5">
           <GroupLabel>When the AI is wrong, what happens?</GroupLabel>
           <Chips
             id="frame.wrong"
@@ -68,7 +69,7 @@ export function FrameView() {
             onChange={setFrame('wrong')}
           />
         </div>
-        <div className="stack" style={{ gap: '6px' }}>
+        <div className="flex flex-col gap-1.5">
           <GroupLabel>Does a person check the output before it takes effect?</GroupLabel>
           <Chips
             id="frame.oversight"
@@ -82,18 +83,18 @@ export function FrameView() {
           />
         </div>
       </section>
-      <section className="sheet stack">
-        <h3>Is the frame complete?</h3>
-        <div className="stack" style={{ gap: '8px' }}>
+      <section className={t.sheetStack}>
+        <h3 className={t.sheetH3}>Is the frame complete?</h3>
+        <div className="flex flex-col gap-2">
           {frameChecks(b).map((c) => (
-            <div className="check" key={c.k}>
-              <span className={'dot ' + (c.ok ? 'ok' : c.crit ? 'no' : 'warn')}>{c.ok ? '✓' : '!'}</span>
+            <div className="flex items-start gap-2.5 text-[15px]" key={c.k}>
+              <span className={t.dot(c.ok ? 'ok' : c.crit ? 'no' : 'warn')}>{c.ok ? '✓' : '!'}</span>
               <span>
                 <b>{c.label}</b>
                 {!c.ok && (
                   <>
                     <br />
-                    <span className="muted">{c.fix}</span>
+                    <span className={t.muted}>{c.fix}</span>
                   </>
                 )}
               </span>

@@ -15,6 +15,10 @@ These items are carried over from the v1 handover (26 November 2026), plus what 
 - [x] Put the project under version control: github.com/Tarakram-AscendQE/AscenexaAI (branch `main`).
 - [ ] Choose hosting: a static host with `frontend/dist/`, or the Docker image behind TLS.
 - [ ] Test in Safari and Firefox, on a real phone and with a real screen reader. Automated tests cover Chromium only, at desktop and phone sizes.
+- [ ] Blog database: create the MySQL database, set the `DB_*` variables and a long random `JWT_SECRET` for the API, run `npm run db:migrate -w backend`, then `npm run admin:create -w backend -- <username>` for each author (they sign in at `/blogs/login`) (see backend/README.md).
+- [ ] Blog images: keep the `blog-uploads` volume backed up, or configure S3/R2 (`STORAGE_*`) and add its public host to `img-src` in the CSP.
+- [ ] Blog topics: review the studio's topic and type lists in `frontend/src/features/blog/topics.ts`.
+- [ ] Blog search visibility: articles load in the browser, so search engines see them only after rendering JavaScript, and they are not in `sitemap.xml`. If blog search traffic matters, add server-side rendering of articles or a sitemap generated from the API.
 - [ ] After DNS is live, check the security headers with a scanner such as securityheaders.com, and confirm old `.html` links redirect.
 
 ## Already verified (automated, on every CI run)
@@ -23,4 +27,5 @@ These items are carried over from the v1 handover (26 November 2026), plus what 
 - Every page renders, hydrates and stays within the CSP, with no console errors and no horizontal overflow, on desktop and phone.
 - Pages work with JavaScript turned off.
 - axe: no WCAG 2.2 A/AA or best-practice violations on any page or Decision Grade step.
-- Docker image: routing, 404, redirects, headers and health check, running read-only as a non-root user.
+- Docker images: routing, 404, redirects, headers and health checks, running read-only as non-root users; the API answers 503 until a database is configured.
+- Blog: against the real API, an author signs in, writes, uploads a cover, publishes, edits and deletes an article, and readers see it on the blog; the API's tests cover sign-in, permissions, validation, uploads and errors.

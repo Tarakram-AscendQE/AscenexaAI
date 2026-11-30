@@ -19,7 +19,7 @@ for (const path of PAGES) {
 for (const view of TOOL_SCREENS) {
   test(`no accessibility violations on the Decision Grade ${view} step`, async ({ page }) => {
     await page.goto(`/decision-grade#sample=priorauth&view=${view}`);
-    await expect(page.locator('.dg-main .sheet, .dg-main .brief').first()).toBeVisible();
+    await expect(page.locator('#dg-view h2').first()).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   });

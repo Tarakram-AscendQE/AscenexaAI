@@ -26,8 +26,8 @@ async function streamToString(stream: ReadableStream<Uint8Array>): Promise<strin
 }
 
 export async function render(route: AppRoute): Promise<{ html: string; head: string }> {
-  // The not-found page is rendered at an address that matches no route.
-  const location = route.path === '*' ? '/__not-found__' : route.path;
+  // The not-found page is rendered at an address that matches no route; routes with parameters at renderAt.
+  const location = route.path === '*' ? '/__not-found__' : (route.renderAt ?? route.path);
   const app = (
     <StrictMode>
       <StaticRouter location={location}>

@@ -1,9 +1,16 @@
 version: 2
+# Updates go to the base branch (never straight to main) and follow the normal review flow:
+# Dependabot PR -> base -> main. Major versions are skipped; upgrade those deliberately, because
+# they can break the tooling (for example TypeScript 7 is not yet supported by typescript-eslint).
 updates:
   - package-ecosystem: npm
     directory: /
+    target-branch: base
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "react-router"]
@@ -11,11 +18,31 @@ updates:
         patterns: ["vite", "@vitejs/*", "vitest", "@vitest/*", "typescript", "eslint", "@eslint/*", "typescript-eslint", "eslint-plugin-*", "prettier"]
       testing:
         patterns: ["@testing-library/*", "@playwright/test", "@axe-core/*", "jsdom"]
+      editor:
+        patterns: ["@tiptap/*"]
+      api:
+        patterns: ["express", "@types/express", "mysql2", "jsonwebtoken", "@types/jsonwebtoken", "bcryptjs", "multer", "@types/multer"]
   - package-ecosystem: github-actions
     directory: /
+    target-branch: base
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /frontend
+    target-branch: base
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: docker
+    directory: /backend
+    target-branch: base
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

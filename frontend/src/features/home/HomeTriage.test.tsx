@@ -17,7 +17,9 @@ describe('HomeTriage', () => {
     renderTriage();
     expect(screen.getByText('Question 1 of 7. Think of one AI idea you are weighing.')).toBeInTheDocument();
     for (let i = 0; i < 7; i++) await user.click(screen.getByRole('button', { name: i === 2 ? 'No' : 'Yes' }));
-    expect(screen.getByText('Prize unproven')).toHaveClass('stamp', 'v-park', 'hit');
+    const stamp = screen.getByText('Prize unproven');
+    expect(stamp).toHaveAttribute('data-verdict', 'park');
+    expect(stamp).toHaveClass('motion-safe:animate-stamp-hit');
     expect(screen.getByRole('link', { name: 'Turn this read into a verdict' })).toHaveAttribute('href', '/decision-grade#triage=yynyyyy');
   });
 

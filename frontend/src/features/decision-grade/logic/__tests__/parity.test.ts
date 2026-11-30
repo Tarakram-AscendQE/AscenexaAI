@@ -144,7 +144,8 @@ describe('Decision Grade parity with the original rules', () => {
     }
     // Guard against a generator that never reaches the interesting rules.
     for (const k of ['deep:now', 'deep:next', 'deep:park', 'deep:reject', 'deep:reframe', 'triage:none']) expect(codes[k] ?? 0).toBeGreaterThan(0);
-  });
+    // 4,000 bets through both rule sets: a few seconds locally, slower on CI runners with coverage on.
+  }, 60_000);
 
   it('formats money identically', () => {
     const r = rng(7);

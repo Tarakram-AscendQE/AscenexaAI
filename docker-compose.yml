@@ -11,6 +11,8 @@ services:
     image: ascenexaai-frontend:local
     ports:
       - "8080:8080"
+    depends_on:
+      - backend
     read_only: true
     tmpfs:
       - /tmp
@@ -20,6 +22,30 @@ services:
       - ALL
     restart: unless-stopped
 
-  # backend:
-  #   Reserved for the future API (see backend/README.md). When it exists, add it here and
-  #   route /api/ to it from the frontend nginx config.
+  # Blog API. /api/ and /uploads/ reach it through the frontend's nginx. Settings come from
+  # backend/.env (see backend/.env.example). Without a database it starts and answers 503 on blog
+  # routes. For a quick local try-out without a database: BLOG_STORE=memory and the STUDIO_DEV_*
+  # account in backend/.env, and start with BACKEND_NODE_ENV=development docker compose up --build.
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: ascenexaai-backend:local
+    env_file:
+      - path: backend/.env
+        required: false
+    environment:
+      NODE_ENV: ${BACKEND_NODE_ENV:-production}
+    volumes:
+      - blog-uploads:/data/uploads/blogs
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+volumes:
+  blog-uploads:

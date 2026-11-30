@@ -3,7 +3,7 @@
  * Also writes robots.txt and, when VITE_SITE_URL is set, sitemap.xml.
  * Run by `npm run build` after the client and server builds.
  */
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -35,6 +35,7 @@ for (const route of server.ROUTES) {
   const { html, head } = await server.render(route);
   if (!html.trim()) throw new Error(`Route ${route.path} rendered no HTML.`);
   const page = template.replace('<!--app-head-->', head).replace('<!--app-html-->', html);
+  await mkdir(path.dirname(path.join(dist, route.file)), { recursive: true });
   await writeFile(path.join(dist, route.file), page);
   console.log(`  prerendered ${route.path.padEnd(16)} -> dist/${route.file} (${(page.length / 1024).toFixed(1)} kB)`);
 }

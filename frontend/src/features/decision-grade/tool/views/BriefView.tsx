@@ -24,6 +24,7 @@ import { Bars, Heat, NavFoot, Stamp } from '../controls';
 import { useBet, useTool } from '../ToolContext';
 import { RiskTable } from './SafeguardsView';
 import { ValueRange } from './ValueView';
+import * as t from '../ui';
 
 const WRONG = {
   caught: 'Caught and corrected cheaply',
@@ -32,6 +33,7 @@ const WRONG = {
 } as const;
 const OVERSIGHT = { all: 'A person checks every output', sample: 'A person checks a sample', none: 'No human check' } as const;
 const MAX_LOGO_BYTES = 300_000;
+const BRIEF_H3 = 'mb-2.5 border-b border-line pb-1.5 text-[14px] font-bold text-green';
 
 export function BriefView() {
   const b = useBet();
@@ -73,77 +75,76 @@ export function BriefView() {
 
   return (
     <>
-      <div className="row noprint" style={{ justifyContent: 'space-between' }}>
-        <div className="row">
-          <button type="button" className="btn" onClick={() => window.print()}>
+      <div className={`${t.row} justify-between print:hidden!`}>
+        <div className={t.row}>
+          <button type="button" className={t.btn.primary} onClick={() => window.print()}>
             Print or save as PDF
           </button>
-          <button type="button" className="btn ghost" onClick={() => void copyBrief()}>
+          <button type="button" className={t.btn.ghost} onClick={() => void copyBrief()}>
             Copy brief as text
           </button>
-          <span id="copied" className="small muted" role="status">
+          <span id="copied" className={t.smallMuted} role="status">
             {copied}
           </span>
         </div>
-        <span className="row">
-          <label className="btn ghost sm" htmlFor="logoIn" style={{ cursor: 'pointer' }}>
+        <span className={t.row}>
+          <label className={`${t.btn.ghostSm} ${t.labelBtnFocus}`} htmlFor="logoIn">
             {model.logo ? 'Change logo' : 'Add your logo'}
-            <input id="logoIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" className="vh" onChange={onLogo} />
+            <input id="logoIn" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" className="sr-only" onChange={onLogo} />
           </label>
           {model.logo && (
-            <button type="button" className="btn ghost sm" onClick={() => setModel((m) => ({ ...m, logo: '' }))}>
+            <button type="button" className={t.btn.ghostSm} onClick={() => setModel((m) => ({ ...m, logo: '' }))}>
               Remove logo
             </button>
           )}
         </span>
       </div>
 
-      <article className="brief" id="briefSheet">
-        <div className="head">
-          <div className="stack" style={{ gap: '6px' }}>
-            {okLogo(model.logo) && <img className="logo" alt="" src={model.logo} />}
-            <span className="eyebrow">AI initiative decision brief{b.org ? ' / ' + b.org : ''}</span>
-            <h2>{b.name || 'Untitled initiative'}</h2>
-            <span className="small muted">
+      <article
+        className="flex flex-col gap-5 rounded-lg border border-t-[5px] border-line border-t-navy bg-white p-9 text-ink max-[560px]:p-5.5 print:block print:rounded-none print:border-0 print:border-t-4 print:border-t-navy print:px-0 print:pt-3.5 print:pb-0 print:[&_section]:break-inside-avoid print:[&>*:not(p)]:mb-4"
+        id="briefSheet"
+      >
+        <div className="flex items-start justify-between gap-6 max-[560px]:flex-col-reverse [&>div:first-child]:min-w-0">
+          <div className="flex flex-col gap-1.5">
+            {okLogo(model.logo) && <img className="max-h-11 max-w-[180px]" alt="" src={model.logo} />}
+            <span className={t.eyebrow}>AI initiative decision brief{b.org ? ' / ' + b.org : ''}</span>
+            <h2 className="text-[27px] leading-[1.15] tracking-[-.02em] print:text-[22px]">{b.name || 'Untitled initiative'}</h2>
+            <span className={t.smallMuted}>
               {new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
               {b.sample ? ' / Invented sample' : ''}
             </span>
           </div>
-          <div style={{ padding: '8px 8px 0 0' }}>
+          <div className="pt-2 pr-2">
             <Stamp v={v} />
           </div>
         </div>
 
         <section>
-          <h3>Recommendation</h3>
-          <p style={{ fontSize: '17px', fontWeight: 700 }}>{recLine(b, v)}</p>
-          <ul className="plain" style={{ marginTop: '8px' }}>
+          <h3 className={BRIEF_H3}>Recommendation</h3>
+          <p className="text-[17px] font-bold">{recLine(b, v)}</p>
+          <ul className={`${t.plainList} mt-2`}>
             {v.why.map((x) => (
               <li key={x}>{x}</li>
             ))}
           </ul>
           {v.fragile.length > 0 ? (
-            <p className="small" style={{ marginTop: '10px' }}>
+            <p className={`${t.small} mt-2.5`}>
               <b>This verdict is fragile.</b> One point lower on {v.fragile.slice(0, 3).join(', ').toLowerCase()} would change it.
             </p>
           ) : (
-            v.code === 'now' && (
-              <p className="small muted" style={{ marginTop: '10px' }}>
-                The verdict holds if any single score is one point lower.
-              </p>
-            )
+            v.code === 'now' && <p className={`${t.smallMuted} mt-2.5`}>The verdict holds if any single score is one point lower.</p>
           )}
           {v.unlock.length > 0 && v.code !== 'now' && (
-            <p className="small" style={{ marginTop: '10px' }}>
+            <p className={`${t.small} mt-2.5`}>
               <b>What would change it:</b> {v.unlock.slice(0, 3).join(' ')}
             </p>
           )}
         </section>
 
-        <div className="two">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5.5 print:gap-[18px]">
           <section>
-            <h3>The initiative</h3>
-            <dl className="kv">
+            <h3 className={BRIEF_H3}>The initiative</h3>
+            <dl className={t.kv}>
               <dt>Type</dt>
               <dd>{b.type === 'product' ? 'AI in a customer-facing product' : 'AI inside an internal workflow'}</dd>
               <dt>Starts when</dt>
@@ -163,9 +164,9 @@ export function BriefView() {
             </dl>
           </section>
           <section>
-            <h3>Scores</h3>
+            <h3 className={BRIEF_H3}>Scores</h3>
             <Bars m={v.m} />
-            <p className="small muted" style={{ marginTop: '8px' }}>
+            <p className={`${t.smallMuted} mt-2`}>
               Each lens is the average of three criteria scored 1 to 5.{' '}
               {hasSecond(b)
                 ? 'Scored by two people' +
@@ -174,26 +175,26 @@ export function BriefView() {
                 : 'Scored by one person only.'}{' '}
               Confidence: {v.conf}.
             </p>
-            <h3 style={{ marginTop: '16px' }}>Value after twelve months</h3>
+            <h3 className={`${BRIEF_H3} mt-4`}>Value after twelve months</h3>
             {c.ok ? (
               <>
                 <ValueRange b={b} compact />
-                <p className="small muted" style={{ marginTop: '8px' }}>
+                <p className={`${t.smallMuted} mt-2`}>
                   Net of {formatMoney(b.value.build || 0, b.value.cur)} to build and {formatMoney(b.value.run || 0, b.value.cur)} a month to run. Payback shown
                   under each case. Value confidence: {c.conf}.
                 </p>
               </>
             ) : (
-              <p className="small muted">Value has not been sized.</p>
+              <p className={t.smallMuted}>Value has not been sized.</p>
             )}
           </section>
         </div>
 
         <section>
-          <h3>Readiness</h3>
+          <h3 className={BRIEF_H3}>Readiness</h3>
           <Heat b={b} />
           {rd.gaps.length ? (
-            <ul className="plain" style={{ marginTop: '10px' }}>
+            <ul className={`${t.plainList} mt-2.5`}>
               {rd.gaps.map((i) => (
                 <li key={i}>
                   <b>
@@ -204,16 +205,14 @@ export function BriefView() {
               ))}
             </ul>
           ) : (
-            <p className="small muted" style={{ marginTop: '8px' }}>
-              {rd.scored ? 'No gaps at 3 or below.' : 'Readiness has not been scored.'}
-            </p>
+            <p className={`${t.smallMuted} mt-2`}>{rd.scored ? 'No gaps at 3 or below.' : 'Readiness has not been scored.'}</p>
           )}
         </section>
 
         <section>
-          <h3>Risks and controls</h3>
-          {g.risks.length ? <RiskTable risks={g.risks} /> : <p className="small muted">No risks have been named.</p>}
-          <dl className="kv" style={{ marginTop: '10px' }}>
+          <h3 className={BRIEF_H3}>Risks and controls</h3>
+          {g.risks.length ? <RiskTable risks={g.risks} compact /> : <p className={t.smallMuted}>No risks have been named.</p>}
+          <dl className={`${t.kv} mt-2.5`}>
             <dt>Target</dt>
             <dd>{g.target || 'Not set'}</dd>
             <dt>Stop rule</dt>
@@ -223,11 +222,11 @@ export function BriefView() {
           </dl>
         </section>
 
-        <div className="two">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-5.5 print:gap-[18px]">
           <section>
-            <h3>Evidence register</h3>
-            <div className="tablewrap">
-              <table>
+            <h3 className={BRIEF_H3}>Evidence register</h3>
+            <div className={t.tablewrap}>
+              <table className={t.table(true)}>
                 <tbody>
                   {CLAIM_KEYS.map((k) => {
                     const e = eff(b.proof[k]);
@@ -244,34 +243,33 @@ export function BriefView() {
                 </tbody>
               </table>
             </div>
-            <p className="small muted" style={{ marginTop: '6px' }}>
-              Sources are declared by the author and have not been audited.
-            </p>
+            <p className={`${t.smallMuted} mt-1.5`}>Sources are declared by the author and have not been audited.</p>
           </section>
           <section>
-            <h3>What the first build must prove</h3>
+            <h3 className={BRIEF_H3}>What the first build must prove</h3>
             {mp.length ? (
-              <ul className="plain">
+              <ul className={t.plainList}>
                 {mp.map((x) => (
                   <li key={x}>{x}</li>
                 ))}
               </ul>
             ) : (
-              <p className="small muted">Nothing outstanding. Every claim has a source, and a target and stop rule are set.</p>
+              <p className={t.smallMuted}>Nothing outstanding. Every claim has a source, and a target and stop rule are set.</p>
             )}
           </section>
         </div>
 
         <section>
-          <h3>Decisions required</h3>
+          <h3 className={BRIEF_H3}>Decisions required</h3>
           {asks.length ? (
             asks.map((a, i) => (
-              <div className="ask" key={a.k}>
-                <span className="num">{i + 1}</span>
+              <div className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 gap-y-1 border-b border-line py-2 print:break-inside-avoid" key={a.k}>
+                <span className="tabular-nums">{i + 1}</span>
                 <div>
-                  <div style={{ fontWeight: 700 }}>{a.t}</div>
-                  <div className="inp">
+                  <div className="font-bold">{a.t}</div>
+                  <div className="mt-1.5 grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2 print:hidden">
                     <input
+                      className={t.briefInput}
                       type="text"
                       id={`ak-${a.k}-who`}
                       value={a.who}
@@ -280,6 +278,7 @@ export function BriefView() {
                       onChange={(e) => setAsk(a.k, 'who', e.target.value)}
                     />
                     <input
+                      className={t.briefInput}
                       type="text"
                       id={`ak-${a.k}-delay`}
                       value={a.delay}
@@ -289,39 +288,46 @@ export function BriefView() {
                     />
                   </div>
                   {/* Shown only in print, where the inputs are hidden. */}
-                  <div className="pv">
+                  <div className="mt-0.5 hidden text-[12px] text-slate print:block">
                     Approver: {a.who.trim() || 'not named'}. Cost of delay: {a.delay.trim() || 'not stated'}.
                   </div>
                 </div>
               </div>
             ))
           ) : (
-            <p className="small muted">Finish the scoring to generate the decisions.</p>
+            <p className={t.smallMuted}>Finish the scoring to generate the decisions.</p>
           )}
         </section>
 
-        <p className="small muted">
-          Case status: <b>{cc.label}</b>, {cc.met} of 8 conditions met. This brief is a structured self-assessment built from the author’s inputs. Prepared with{' '}
+        <p className={t.smallMuted}>
+          Case status: <b>{cc.label}</b>, {cc.met} of 8 conditions met. This brief is a structured self-assessment built from the author's inputs. Prepared with{' '}
           {PRODUCT} by {BRAND}.
         </p>
       </article>
 
-      <aside className="next noprint" aria-label={`Where ${BRAND} could help`}>
-        <div className="stack" style={{ gap: '6px' }}>
-          <h3>Where {BRAND} could help</h3>
-          <p className="small muted">Optional. The brief stands on its own, and nothing on this page is sent to us.</p>
+      <aside
+        className="flex flex-col gap-4 rounded-lg border border-l-[5px] border-line border-l-lime bg-white p-6 print:hidden!"
+        aria-label={`Where ${BRAND} could help`}
+      >
+        <div className="flex flex-col gap-1.5">
+          <h3 className={t.plainH3}>Where {BRAND} could help</h3>
+          <p className={t.smallMuted}>Optional. The brief stands on its own, and nothing on this page is sent to us.</p>
         </div>
-        <div className="nextgrid">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3">
           {steps.map((x) => (
-            <Link key={x.to} className="nextcard" to={x.to}>
-              <span className="tag">{x.status}</span>
+            <Link
+              key={x.to}
+              className="flex flex-col items-start gap-2 rounded-md border border-line p-4 text-ink no-underline hover:border-navy [&_b]:text-[17px] [&_b]:leading-[1.25] [&_b]:text-navy"
+              to={x.to}
+            >
+              <span className={t.tag}>{x.status}</span>
               <b>{x.title}</b>
-              <span className="small muted">{x.why}</span>
+              <span className={t.smallMuted}>{x.why}</span>
             </Link>
           ))}
         </div>
         <div>
-          <Link className="btn ghost" to="/contact?topic=decision-grade">
+          <Link className={t.btn.ghost} to="/contact?topic=decision-grade">
             Talk through this bet with us
           </Link>
         </div>

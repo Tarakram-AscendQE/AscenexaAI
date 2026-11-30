@@ -32,6 +32,7 @@ export function headHtml(route: AppRoute): string {
     `<meta property="og:image:alt" content="${site.name}. Build useful AI. Make it dependable.">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ];
+  if (route.noindex) tags.push('<meta name="robots" content="noindex, nofollow">');
   if (canonical) tags.push(`<link rel="canonical" href="${escAttr(canonical)}">`, `<meta property="og:url" content="${escAttr(canonical)}">`);
   if (route.id === 'home') {
     const org: Record<string, string> = {
@@ -62,6 +63,14 @@ export function applyHead(route: AppRoute): void {
   setMeta('meta[name="description"]', 'content', description);
   setMeta('meta[property="og:title"]', 'content', title);
   setMeta('meta[property="og:description"]', 'content', description);
+  // Pre-rendered only on the studio; added or removed as the visitor moves between pages.
+  let robots = document.head.querySelector('meta[name="robots"]');
+  if (route.noindex && !robots) {
+    robots = document.createElement('meta');
+    robots.setAttribute('name', 'robots');
+    robots.setAttribute('content', 'noindex, nofollow');
+    document.head.append(robots);
+  } else if (!route.noindex) robots?.remove();
   const canonical = canonicalUrl(route);
   if (canonical) {
     setMeta('link[rel="canonical"]', 'href', canonical);

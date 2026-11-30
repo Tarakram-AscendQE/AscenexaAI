@@ -2,7 +2,6 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
-import { cx } from '@/lib/cx';
 import { applyHead } from './head';
 import { routeFor } from './routes';
 
@@ -33,15 +32,15 @@ export function SiteLayout() {
   }, [pathname]);
 
   return (
-    <div className={cx('app', route.id === 'decision-grade' && 'app-tool')}>
-      <a className="skip" href="#main">
+    <>
+      <a className="absolute -top-15 left-3 z-50 rounded-sm bg-lime px-3.5 py-2.5 font-bold text-navy no-underline focus:top-3 print:hidden!" href="#main">
         Skip to content
       </a>
-      <SiteHeader />
-      <Suspense fallback={<main id="main" className="page" tabIndex={-1} />}>
+      <SiteHeader sticky={route.id !== 'decision-grade'} />
+      <Suspense fallback={<main id="main" tabIndex={-1} />}>
         <Outlet />
       </Suspense>
       <SiteFooter />
-    </div>
+    </>
   );
 }

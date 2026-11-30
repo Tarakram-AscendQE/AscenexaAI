@@ -1,0 +1,44 @@
+import { linkedinUrl } from '@/config/site';
+import { Page } from '@/components/layout/Page';
+
+export default function PrivacyPage() {
+  return (
+    <Page>
+      <div className="wrap plain-page">
+        <h1>Privacy</h1>
+        <p className="lead">Short, because there is little to tell. Last updated 26 November 2026.</p>
+        <h2>This website</h2>
+        <p>
+          This website sets no cookies, runs no analytics and loads no fonts, scripts or images from third parties. We do not track you across pages or across
+          sites.
+        </p>
+        <p>
+          Like any website, the company that hosts these pages may keep standard server logs, such as the address your request came from and the page requested.
+        </p>
+        <h2>Decision Grade</h2>
+        <p>
+          Decision Grade runs entirely in your browser. The bets you enter, the scores you give and any logo you add are stored in your browser’s local storage
+          on your device, so that they are still there when you come back. They are never sent to AscenexaAI or to anyone else. The page contains no code that
+          transmits what you type, and it blocks background network connections.
+        </p>
+        <p>
+          To remove your bets, use Delete inside the tool or clear this site’s data in your browser. If you use Back up or restore, the backup is a file or text
+          that you hold.
+        </p>
+        <h2>The contact page</h2>
+        <p>
+          The note builder on the contact page sends nothing. It writes a note in your browser for you to copy. If you then send us that note through LinkedIn
+          or email, that service’s own privacy terms apply to the message.
+        </p>
+        <h2>Questions</h2>
+        <p>
+          Contact{' '}
+          <a href={linkedinUrl} target="_blank" rel="noopener noreferrer">
+            NAG Pusuluri on LinkedIn
+          </a>
+          .
+        </p>
+      </div>
+    </Page>
+  );
+}

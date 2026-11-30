@@ -1,0 +1,4 @@
+/* Global styles. site.css is the AscenexaAI identity; tool.css styles Decision Grade (.dg scope). */
+@import './site.css';
+@import './tool.css';
+@import './app.css';

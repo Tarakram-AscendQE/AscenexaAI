@@ -1,0 +1,9 @@
+dist
+dist-ssr
+coverage
+playwright-report
+test-results
+public
+src/styles/site.css
+src/styles/tool.css
+src/features/decision-grade/logic/__tests__/fixtures

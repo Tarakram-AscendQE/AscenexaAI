@@ -1,0 +1,13 @@
+Web fonts in this folder
+
+ax-web-sans-400.woff2 and ax-web-sans-700.woff2 are Latin subsets of Liberation Sans 2.1.5
+(Regular and Bold), converted to WOFF2 for the AscenexaAI website. Glyph outlines are unchanged.
+
+They carry a different name, "AX Web Sans", because Liberation Sans is released under the
+SIL Open Font License 1.1 with "Liberation" as a Reserved Font Name, and that licence does not
+allow a modified copy (a subset is one) to keep the reserved name. The original copyright
+notices are retained inside the font files and the licence is in FONT_LICENSE.txt, which must
+stay with these files. These fonts remain under the SIL Open Font License 1.1.
+
+The brand typeface is still Liberation Sans. Documents and design work should use the original
+font files in 01_Brand_Kit/fonts.

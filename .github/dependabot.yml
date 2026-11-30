@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom", "react-router"]
+      tooling:
+        patterns: ["vite", "@vitejs/*", "vitest", "@vitest/*", "typescript", "eslint", "@eslint/*", "typescript-eslint", "eslint-plugin-*", "prettier"]
+      testing:
+        patterns: ["@testing-library/*", "@playwright/test", "@axe-core/*", "jsdom"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /frontend
+    schedule:
+      interval: weekly

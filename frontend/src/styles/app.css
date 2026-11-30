@@ -1,0 +1,6 @@
+/* Additions for the React app. Kept separate from the identity styles carried over from v1. */
+
+/* <main> receives focus after client-side navigation; the focus ring is for controls, not landmarks. */
+main:focus {
+  outline: none;
+}

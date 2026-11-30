@@ -1,0 +1,25 @@
+# Local production-like run:  docker compose up --build   ->  http://localhost:8080
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_SITE_URL: ${VITE_SITE_URL:-}
+        VITE_CONTACT_EMAIL: ${VITE_CONTACT_EMAIL:-}
+        VITE_LINKEDIN_URL: ${VITE_LINKEDIN_URL:-https://www.linkedin.com/in/nag-pusuluri}
+    image: ascenexaai-frontend:local
+    ports:
+      - "8080:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+
+  # backend:
+  #   Reserved for the future API (see backend/README.md). When it exists, add it here and
+  #   route /api/ to it from the frontend nginx config.

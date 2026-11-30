@@ -1,0 +1,149 @@
+import { lazy, type ComponentType } from 'react';
+import AboutPage from '@/pages/AboutPage';
+import AiDlcPage from '@/pages/AiDlcPage';
+import ContactPage from '@/pages/ContactPage';
+import HomePage from '@/pages/HomePage';
+import NotFoundPage from '@/pages/NotFoundPage';
+import PrivacyPage from '@/pages/PrivacyPage';
+import ServicesPage from '@/pages/ServicesPage';
+import SolutionsPage from '@/pages/SolutionsPage';
+
+export interface PageMeta {
+  title: string;
+  description: string;
+}
+
+export interface AppRoute {
+  id: string;
+  /** URL path. `*` is the not-found page. */
+  path: string;
+  /** File written by the pre-renderer, relative to dist/. */
+  file: string;
+  meta: PageMeta;
+  Component: ComponentType;
+  /** Load the route's code ahead of hydration (for code-split routes). */
+  preload?: () => Promise<unknown>;
+  /** Listed in sitemap.xml. */
+  indexable: boolean;
+}
+
+// The Decision Grade tool is the heaviest page; it is split into its own chunk.
+const loadDecisionGrade = () => import('@/pages/DecisionGradePage');
+const DecisionGradePage = lazy(loadDecisionGrade);
+
+export const ROUTES: readonly AppRoute[] = [
+  {
+    id: 'home',
+    path: '/',
+    file: 'index.html',
+    indexable: true,
+    Component: HomePage,
+    meta: {
+      title: 'AscenexaAI: AI development and engineering',
+      description: 'AI products, business solutions and AI-DLC engineering for GCCs in India, startups and enterprise IT. Build useful AI. Make it dependable.',
+    },
+  },
+  {
+    id: 'solutions',
+    path: '/solutions',
+    file: 'solutions.html',
+    indexable: true,
+    Component: SolutionsPage,
+    meta: {
+      title: 'Solutions: Pursuit Desk, Qivvera and more | AscenexaAI',
+      description:
+        'Pursuit Desk, Qivvera and eight solution areas across growth, AI operations and dependable engineering. Each one shows where it stands today.',
+    },
+  },
+  {
+    id: 'ai-dlc',
+    path: '/ai-dlc',
+    file: 'ai-dlc.html',
+    indexable: true,
+    Component: AiDlcPage,
+    meta: {
+      title: 'AI-DLC harness engineering and skill programs | AscenexaAI',
+      description:
+        'Custom AI-DLC harness engineering and skill programs. Bring AI into planning, building, testing and operating software, with people accountable.',
+    },
+  },
+  {
+    id: 'services',
+    path: '/services',
+    file: 'services.html',
+    indexable: true,
+    Component: ServicesPage,
+    meta: {
+      title: 'AI engineering services | AscenexaAI',
+      description:
+        'AI product development, agentic workflow engineering, enterprise integration and modernisation, and AI assurance. Engagements that start with a real workflow.',
+    },
+  },
+  {
+    id: 'decision-grade',
+    path: '/decision-grade',
+    file: 'decision-grade.html',
+    indexable: true,
+    Component: DecisionGradePage,
+    preload: loadDecisionGrade,
+    meta: {
+      title: 'Decision Grade: is your AI bet decision-grade? | AscenexaAI',
+      description:
+        'A free tool for CIOs, CTOs and strategy leads. Seven questions give a first read; a full pass gives a verdict, a payback month and a decision brief.',
+    },
+  },
+  {
+    id: 'about',
+    path: '/about',
+    file: 'about.html',
+    indexable: true,
+    Component: AboutPage,
+    meta: {
+      title: 'About AscenexaAI: useful AI, dependable engineering',
+      description:
+        'AscenexaAI is an AI development and engineering firm led by NAG Pusuluri. Our purpose, our commitments and how we keep claims within the evidence.',
+    },
+  },
+  {
+    id: 'contact',
+    path: '/contact',
+    file: 'contact.html',
+    indexable: true,
+    Component: ContactPage,
+    meta: {
+      title: 'Contact AscenexaAI',
+      description: 'Start a conversation with AscenexaAI about an AI product idea, a business workflow or an AI-DLC ambition.',
+    },
+  },
+  {
+    id: 'privacy',
+    path: '/privacy',
+    file: 'privacy.html',
+    indexable: true,
+    Component: PrivacyPage,
+    meta: {
+      title: 'Privacy | AscenexaAI',
+      description: 'This website sets no cookies and loads nothing from third parties. Decision Grade keeps your data in your browser.',
+    },
+  },
+  {
+    id: 'not-found',
+    path: '*',
+    file: '404.html',
+    indexable: false,
+    Component: NotFoundPage,
+    meta: { title: 'Page not found | AscenexaAI', description: 'This page is not here.' },
+  },
+];
+
+const NOT_FOUND = ROUTES.find((r) => r.path === '*')!;
+
+/** The route for a pathname. Tolerates a trailing slash and the old `.html` addresses. */
+export function routeFor(pathname: string): AppRoute {
+  const p =
+    pathname
+      .replace(/\/index\.html$/, '/')
+      .replace(/\.html$/, '')
+      .replace(/(.)\/+$/, '$1') || '/';
+  return ROUTES.find((r) => r.path === p) ?? NOT_FOUND;
+}

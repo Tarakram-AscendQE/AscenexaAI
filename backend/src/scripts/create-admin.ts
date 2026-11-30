@@ -4,6 +4,7 @@
  * The password is asked for on the terminal (not echoed, not stored in shell history), or read from
  * STUDIO_ADMIN_PASSWORD for automated setups.
  */
+import '../load-env.ts';
 import { createInterface } from 'node:readline';
 import bcrypt from 'bcryptjs';
 import { loadConfig } from '../config.ts';

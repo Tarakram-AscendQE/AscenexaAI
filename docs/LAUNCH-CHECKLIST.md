@@ -13,9 +13,9 @@ These items are carried over from the v1 handover (26 November 2026), plus what 
 ## Before going live
 
 - [x] Put the project under version control: github.com/Tarakram-AscendQE/AscenexaAI (branch `main`).
-- [ ] Choose hosting: a static host with `frontend/dist/`, or the Docker image behind TLS.
+- [ ] Hosting: GoDaddy Node.js app ([DEPLOY-GODADDY.md](DEPLOY-GODADDY.md)), or the Docker images behind TLS.
 - [ ] Test in Safari and Firefox, on a real phone and with a real screen reader. Automated tests cover Chromium only, at desktop and phone sizes.
-- [ ] Blog database: create the MySQL database, set the `DB_*` variables and a long random `JWT_SECRET` for the API, run `npm run db:migrate -w backend`, then `npm run admin:create -w backend -- <username>` for each author (they sign in at `/blogs/login`) (see backend/README.md).
+- [ ] Blog database: point the app at MySQL (`DATABASE_URL` or `DB_*`), set `JWT_SECRET` and the first studio account (`STUDIO_ADMIN_USERNAME`, `STUDIO_ADMIN_PASSWORD`). The tables are created at start-up. Authors sign in at `/blogs/login`.
 - [ ] Blog images: keep the `blog-uploads` volume backed up, or configure S3/R2 (`STORAGE_*`) and add its public host to `img-src` in the CSP.
 - [ ] Blog topics: review the studio's topic and type lists in `frontend/src/features/blog/topics.ts`.
 - [ ] Blog search visibility: articles load in the browser, so search engines see them only after rendering JavaScript, and they are not in `sitemap.xml`. If blog search traffic matters, add server-side rendering of articles or a sitemap generated from the API.

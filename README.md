@@ -58,6 +58,7 @@ Until the database is configured, run the API with its in-memory store: copy `ba
 | `npm run dev:web`       | Website only (the blog shows "could not reach the blog service")            |
 | `npm run dev:api`       | Blog API only                                                               |
 | `npm run build`         | Type-check, build and pre-render the site into `frontend/dist/`; compile the API into `backend/dist/` |
+| `npm start`             | Run the built site and API as one production server (single-app hosting)  |
 | `npm run preview`       | Serve `frontend/dist/` like production (clean URLs, 404, security headers) |
 | `npm run lint`          | ESLint (strict type-checked rules, React hooks, accessibility)              |
 | `npm run typecheck`     | TypeScript, all projects                                                    |
@@ -81,6 +82,8 @@ Settings are build-time environment variables. Copy `frontend/.env.example` to `
 These replace v1's `config.js` and `set-domain.py`. The API's runtime settings (database, sign-in secret, image storage) are in `backend/.env.example`.
 
 ## Deploying
+
+**GoDaddy Node.js app hosting** (or any single Node.js app host): build with `npm ci --include=dev && npm run build`, start with `npm start`. One server serves the site and the blog API, uses the platform's MySQL database and creates the blog's tables itself. Settings and steps: [docs/DEPLOY-GODADDY.md](docs/DEPLOY-GODADDY.md).
 
 **Static host** (Netlify, Cloudflare Pages, S3 + CloudFront, any web server): run `npm run build` and publish `frontend/dist/`. Netlify and Cloudflare Pages read `public/_headers` for the security headers. Serve `404.html` for unknown paths and map `/page` to `page.html` (both hosts do this by default).
 

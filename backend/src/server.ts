@@ -1,17 +1,48 @@
 /**
- * Starts the API. Run behind the frontend's nginx (Docker) or Vite's dev proxy, which forward
- * /api/ and /uploads/ here, so the site and the API share one origin.
+ * Starts the server.
+ *
+ * - Behind nginx (Docker) or Vite's dev proxy it is the API: /api/ and /uploads/ are forwarded here.
+ * - On a single Node.js app host (`npm run build`, then `npm start`) it serves the built website
+ *   from frontend/dist as well, so the site and the API share one origin. SITE_DIR overrides where.
+ *
+ * With MySQL configured it creates any missing tables and, if STUDIO_ADMIN_USERNAME and
+ * STUDIO_ADMIN_PASSWORD are set, the studio account, in the background, retrying until the
+ * database answers. The site is served meanwhile.
  */
+import './load-env.ts';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
+import type { Pool } from 'mysql2/promise';
 import { createApp } from './app.ts';
-import { loadConfig } from './config.ts';
+import { loadConfig, type Config } from './config.ts';
 import { memoryRepositories, mysqlBlogRepository, mysqlUserRepository } from './blogs/repository.ts';
+import { applySchema, ensureStudioAdmin } from './db/migrate.ts';
 import { createPool } from './db/pool.ts';
 import { createImageStore } from './uploads/storage.ts';
 
 const config = loadConfig();
 const images = createImageStore(config);
 let deps;
+
+/** Creates missing tables and the studio account; retries while the database is unreachable. */
+async function prepareDatabase(pool: Pool, cfg: Config, attempt = 1): Promise<void> {
+  try {
+    if (cfg.autoMigrate) console.log(`[db] Tables checked (${await applySchema(pool)} statements, existing data untouched).`);
+    const { username, password } = cfg.studioAdmin;
+    if (username && password.length >= 12) {
+      await ensureStudioAdmin(pool, username, password);
+      console.log(`[db] Studio account "${username}" is ready.`);
+    } else if (username) {
+      console.error('[db] STUDIO_ADMIN_PASSWORD must be at least 12 characters. The studio account was not created.');
+    }
+  } catch (err) {
+    const wait = Math.min(60, 5 * attempt);
+    console.error(`[db] Database not ready (${err instanceof Error ? err.message : String(err)}). Retrying in ${wait}s.`);
+    setTimeout(() => void prepareDatabase(pool, cfg, attempt + 1), wait * 1000).unref();
+  }
+}
 
 if (config.store === 'memory') {
   const repos = memoryRepositories();
@@ -22,12 +53,17 @@ if (config.store === 'memory') {
   deps = { config, images, ...repos };
 } else {
   const pool = createPool(config);
-  if (!pool) console.warn('[api] No database configured (DB_HOST, DB_USER). Blog routes answer 503 until it is.');
+  if (pool) void prepareDatabase(pool, config);
+  else console.warn('[api] No database configured (DATABASE_URL, or DB_HOST and DB_USER). Blog routes answer 503 until it is.');
   deps = { config, images, blogs: pool ? mysqlBlogRepository(pool) : null, users: pool ? mysqlUserRepository(pool) : null };
 }
 
-const server = createApp(deps).listen(config.port, () => {
-  console.log(`[api] Listening on port ${config.port} (store: ${config.store}, images: ${images.kind}).`);
+// The built website: SITE_DIR, or frontend/dist next to this backend when it has been built.
+const builtSite = fileURLToPath(new URL('../../frontend/dist', import.meta.url));
+const siteDir = config.siteDir ? path.resolve(config.siteDir) : existsSync(path.join(builtSite, 'index.html')) ? builtSite : null;
+
+const server = createApp({ ...deps, siteDir }).listen(config.port, () => {
+  console.log(`[api] Listening on port ${config.port} (store: ${config.store}, images: ${images.kind}${siteDir ? `, site: ${siteDir}` : ''}).`);
 });
 
 const stop = () => server.close(() => process.exit(0));

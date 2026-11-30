@@ -8,7 +8,7 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "dev": "node --watch --env-file-if-exists=.env src/server.ts",
+    "dev": "node --watch src/server.ts",
     "start": "node dist/server.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
@@ -17,8 +17,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "db:migrate": "node --env-file-if-exists=.env src/scripts/migrate.ts",
-    "admin:create": "node --env-file-if-exists=.env src/scripts/create-admin.ts"
+    "db:migrate": "node src/scripts/migrate.ts",
+    "admin:create": "node src/scripts/create-admin.ts",
+    "admin:sql": "node src/scripts/user-sql.ts"
   },
   "dependencies": {
     "bcryptjs": "3.0.3",

@@ -31,15 +31,22 @@ npm run dev                              # from the repository root: site on :51
 
 **Before the database exists**, set `BLOG_STORE=memory` and a `STUDIO_DEV_USERNAME` / `STUDIO_DEV_PASSWORD` in `.env`. Articles live in memory and are lost on restart. This mode is refused when `NODE_ENV=production`.
 
-## Database (not configured yet)
+## Database
 
-The database code is in place but nothing connects until `DB_HOST` and `DB_USER` are set; until then blog routes answer 503 and the rest of the site works normally. When the database is ready:
+Configure MySQL with `DATABASE_URL` (`mysql://user:password@host:3306/name`) or `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` (hosting platforms' `MYSQL_*` / `MYSQL*` names are read too; `DB_SSL=true` for TLS). Without one, blog routes answer 503 and the rest of the site works normally.
 
-1. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` and a long random `JWT_SECRET` in `backend/.env` (or the hosting environment).
-2. `npm run db:migrate -w backend`: creates the `admin_users` and `blogs` tables ([db/schema.sql](db/schema.sql)) if they are missing. Safe to re-run.
-3. `npm run admin:create -w backend -- <username>`: creates a studio account (asks for the password, at least 12 characters). Run again to reset a password.
+At start-up, in the background and retrying until the database answers, the server:
 
-The schema is the one the previous site used, unchanged, so an existing blog database can be pointed at directly: article bodies are TipTap JSON with the topic and type stored inside it, and `tags` is a JSON array. Unlike the previous site, the API does not create or seed tables, or rewrite accounts, when it starts.
+1. creates the `admin_users` and `blogs` tables ([db/schema.sql](db/schema.sql)) if they are missing (`CREATE TABLE IF NOT EXISTS`: existing tables and rows are never changed; `DB_AUTO_MIGRATE=false` turns this off);
+2. if `STUDIO_ADMIN_USERNAME` and `STUDIO_ADMIN_PASSWORD` (12+ characters) are set, creates that studio account, or resets its password to that value.
+
+More accounts: `npm run admin:create -w backend -- <username>` (with database access), or `npm run admin:sql -w backend -- <username>`, which prints the SQL with the bcrypt hash for a database console. `npm run db:migrate -w backend` creates the tables by hand.
+
+The schema is the one the previous site used, unchanged, so an existing blog database can be pointed at directly: article bodies are TipTap JSON with the topic and type stored inside it, and `tags` is a JSON array. Unlike the previous site, the API never deletes or rewrites accounts or seeds articles at start-up.
+
+## Single-app hosting
+
+`npm run build`, then `npm start` from the repository root, runs one server that also serves the built website (`src/site.ts`, from `frontend/dist` or `SITE_DIR`) with the same rules as nginx: clean URLs, redirects, the 404 page, the article shell and the security headers from the build's `_headers` file. The server reads `backend/.env` itself when present; values set in the environment win. Guide: [docs/DEPLOY-GODADDY.md](../docs/DEPLOY-GODADDY.md).
 
 ## Images
 

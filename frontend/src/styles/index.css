@@ -1,4 +1,187 @@
-/* Global styles. site.css is the AscenexaAI identity; tool.css styles Decision Grade (.dg scope). */
-@import './site.css';
-@import './tool.css';
-@import './app.css';
+/*
+ * AscenexaAI design system on Tailwind CSS v4.
+ * Identity v1.0: navy, lime, green, white; one type family, Liberation Sans (served as "AX Web Sans",
+ * a renamed Latin subset, see public/assets/fonts/FONT_NOTICE.txt). Tokens match the brand kit's
+ * brand-tokens.css. Amber and red appear only as status colours inside Decision Grade.
+ *
+ * Components style themselves with utility classes. This file holds only what utilities cannot:
+ * the tokens, the navy/light theme switch, element defaults and a few typography roles.
+ */
+@import 'tailwindcss';
+
+/* html.js is set by public/boot.js before first paint; html.no-js means JavaScript is off. */
+@custom-variant js (&:where(.js *));
+@custom-variant no-js (&:where(.no-js *));
+
+@font-face {
+  font-family: 'AX Web Sans';
+  src: url('/assets/fonts/ax-web-sans-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'AX Web Sans';
+  src: url('/assets/fonts/ax-web-sans-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  /* Brand palette only: Tailwind's default colours are switched off so nothing off-brand slips in. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-navy: #101e2c;
+  --color-navy-2: #172c3c;
+  --color-navy-line: #33485a;
+  --color-on-navy: #c6d3db;
+  --color-lime: #c2ee92;
+  --color-lime-hover: #d2f4ad;
+  --color-lime-wash: #e8f3df;
+  --color-green: #255c49;
+  --color-ink: #172c3c;
+  --color-slate: #576674;
+  --color-mist: #f3f6f7;
+  --color-line: #dce3e7;
+  --color-control: #8493a0;
+  --color-wash: #e9eef1;
+  /* Decision Grade verdict colours */
+  --color-go: #255c49;
+  --color-go-bg: #e2f1dc;
+  --color-hold: #8a5a00;
+  --color-hold-bg: #f8ebcf;
+  --color-stop: #a8322b;
+  --color-stop-bg: #f7dedb;
+  --color-park: #576674;
+  --color-park-bg: #e6ebee;
+  --color-ochre: #c9a24a;
+
+  --font-sans: 'AX Web Sans', 'Liberation Sans', Arial, Helvetica, sans-serif;
+
+  --animate-stamp-hit: stamp-hit 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+  @keyframes stamp-hit {
+    from {
+      scale: 1.5;
+      opacity: 0.2;
+    }
+    to {
+      scale: 1;
+      opacity: 1;
+    }
+  }
+}
+
+/*
+ * Theme switch. Sections on navy set theme-navy; headings, leads, links, "more" links and focus rings
+ * read these variables, so they adapt without per-element overrides. A white card on navy resets
+ * with theme-light.
+ */
+@utility theme-navy {
+  --heading: var(--color-white);
+  --lead: var(--color-on-navy);
+  --more: var(--color-lime);
+  --more-hover: var(--color-white);
+  --link: var(--color-lime);
+  --focus: var(--color-lime);
+}
+@utility theme-light {
+  --heading: var(--color-navy);
+  --lead: var(--color-slate);
+  --more: var(--color-green);
+  --more-hover: var(--color-navy);
+  --link: var(--color-green);
+  --focus: var(--color-green);
+}
+
+/* Typography roles from the brand guide. */
+@utility text-display {
+  font-size: clamp(44px, 7.4vw, 88px);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+}
+@utility text-title {
+  font-size: clamp(32px, 4.4vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -0.032em;
+}
+@utility text-subtitle {
+  font-size: clamp(23px, 2.5vw, 29px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+@utility text-lead {
+  font-size: clamp(18px, 1.6vw, 21px);
+  line-height: 1.55;
+  color: var(--lead);
+}
+
+@layer base {
+  /* Light theme by default; theme-navy / theme-light switch it per section. */
+  :root {
+    --heading: var(--color-navy);
+    --lead: var(--color-slate);
+    --more: var(--color-green);
+    --more-hover: var(--color-navy);
+    --link: var(--color-green);
+    --focus: var(--color-green);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 96px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    margin: 0;
+    background: var(--color-white);
+    color: var(--color-ink);
+    font: 400 17px/1.6 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  svg {
+    max-width: 100%;
+  }
+  img,
+  svg {
+    display: inline;
+    vertical-align: baseline;
+  }
+  a {
+    color: var(--link);
+    text-decoration-line: underline;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+    color: var(--heading);
+    text-wrap: balance;
+  }
+  b,
+  strong {
+    font-weight: 700;
+  }
+  ::placeholder {
+    color: #757575;
+    opacity: 1;
+  }
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: var(--focus-offset, 3px);
+    border-radius: 2px;
+  }
+  /* <main> receives focus after client-side navigation; the ring is for controls, not landmarks. */
+  main:focus {
+    outline: none;
+  }
+}

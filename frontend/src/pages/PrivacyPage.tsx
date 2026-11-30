@@ -1,12 +1,13 @@
 import { linkedinUrl } from '@/config/site';
 import { Page } from '@/components/layout/Page';
+import { plainPage } from '@/components/ui/classes';
 
 export default function PrivacyPage() {
   return (
     <Page>
-      <div className="wrap plain-page">
+      <div className={plainPage}>
         <h1>Privacy</h1>
-        <p className="lead">Short, because there is little to tell. Last updated 26 November 2026.</p>
+        <p className="leading-[1.55] text-slate">Short, because there is little to tell. Last updated 26 November 2026.</p>
         <h2>This website</h2>
         <p>
           This website sets no cookies, runs no analytics and loads no fonts, scripts or images from third parties. We do not track you across pages or across

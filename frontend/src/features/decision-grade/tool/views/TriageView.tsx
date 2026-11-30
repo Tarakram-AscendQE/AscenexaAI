@@ -1,6 +1,7 @@
 import { BROAD, TQ, triage } from '../../logic';
 import { Chips, GroupLabel, NavFoot, Stamp, StepHead, TextField } from '../controls';
 import { useBet, useTool } from '../ToolContext';
+import * as t from '../ui';
 
 const READS = {
   now: 'Nothing here argues against it. A full pass will tell you whether the numbers and the readiness agree.',
@@ -12,18 +13,18 @@ const READS = {
 export function TriageView() {
   const b = useBet();
   const { update } = useTool();
-  const t = triage(b);
+  const read = triage(b);
 
   return (
     <>
-      <section className="sheet stack">
+      <section className={t.sheetStack}>
         <StepHead
           n={1}
           title="Triage"
           mins="2 minutes"
           lede="Seven questions. Answer honestly and quickly. You get a first read at the end, and you can stop there."
         />
-        {b.sample && <p className="note">Invented sample. Change anything.</p>}
+        {b.sample && <p className={t.note}>Invented sample. Change anything.</p>}
         <TextField
           id="f-name"
           label="What is the bet?"
@@ -34,12 +35,10 @@ export function TriageView() {
         />
         <span>
           {BROAD.test(b.name || '') && (
-            <span className="small" style={{ color: 'var(--hold)' }}>
-              That name sounds like a program. A bet is one workflow or one feature inside it.
-            </span>
+            <span className={`${t.small} text-hold`}>That name sounds like a program. A bet is one workflow or one feature inside it.</span>
           )}
         </span>
-        <div className="stack" style={{ gap: '6px' }}>
+        <div className="flex flex-col gap-1.5">
           <GroupLabel>Where does the AI sit?</GroupLabel>
           <Chips
             id="type"
@@ -53,9 +52,12 @@ export function TriageView() {
         </div>
         <div>
           {TQ.map(([key, question], i) => (
-            <div className="tq" key={key}>
+            <div
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 border-t border-line py-[13px] max-[560px]:grid-cols-[minmax(0,1fr)]"
+              key={key}
+            >
               <span>
-                <span className="num muted">{i + 1}</span> {question}
+                <span className="text-slate tabular-nums">{i + 1}</span> {question}
               </span>
               <Chips
                 id={`triage.${key}`}
@@ -71,26 +73,26 @@ export function TriageView() {
           ))}
         </div>
       </section>
-      <section className="sheet stack">
-        <h3>First read</h3>
-        <div className="stack">
-          {t ? (
+      <section className={t.sheetStack}>
+        <h3 className={t.sheetH3}>First read</h3>
+        <div className={t.stack}>
+          {read ? (
             <>
               <div>
-                <Stamp v={{ code: t.code, label: t.label, stage: 'triage' }} />
+                <Stamp v={{ code: read.code, label: read.label, stage: 'triage' }} />
               </div>
-              <p>{READS[t.code]}</p>
-              {t.gaps.length > 0 && (
-                <ul className="plain">
-                  {t.gaps.map((g) => (
+              <p>{READS[read.code]}</p>
+              {read.gaps.length > 0 && (
+                <ul className={t.plainList}>
+                  {read.gaps.map((g) => (
                     <li key={g}>{g}</li>
                   ))}
                 </ul>
               )}
-              <p className="small muted">This is a first read from your own answers, not a verdict.</p>
+              <p className={t.smallMuted}>This is a first read from your own answers, not a verdict.</p>
             </>
           ) : (
-            <p className="muted">Answer all seven to see the read.</p>
+            <p className={t.muted}>Answer all seven to see the read.</p>
           )}
         </div>
       </section>

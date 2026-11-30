@@ -19,6 +19,7 @@ import { StartView } from './views/StartView';
 import { ToolBar } from './views/ToolBar';
 import { TriageView } from './views/TriageView';
 import { ValueView } from './views/ValueView';
+import * as t from './ui';
 
 const STEP_VIEWS = {
   triage: TriageView,
@@ -139,8 +140,8 @@ export function DecisionGradeTool() {
     const Step = STEP_VIEWS[model.view];
     content = (
       // Keyed by bet, so opening another bet starts its screens (and the stamp animation) fresh.
-      <div className="work" key={bet.id}>
-        <div className="col">
+      <div className="grid grid-cols-[minmax(0,1fr)_320px] items-start gap-8 max-[900px]:grid-cols-[minmax(0,1fr)] print:block" key={bet.id}>
+        <div className="flex min-w-0 flex-col gap-5.5 print:block">
           <Step />
         </div>
         <Rail />
@@ -150,24 +151,28 @@ export function DecisionGradeTool() {
 
   return (
     <ToolContext.Provider value={api}>
-      <div className="dg-bar">
-        <div className="dg-bar-in" id="top">
+      <div className="sticky top-0 z-15 border-b border-line bg-white max-[760px]:static print:hidden!">
+        <div className="mx-auto flex min-h-14 max-w-[1180px] flex-wrap items-center gap-4 px-6 py-1.5" id="top">
           <ToolBar />
         </div>
       </div>
-      <main className="dg" id="main" tabIndex={-1}>
-        <h1 className="vh">Decision Grade</h1>
+      <main
+        className="min-h-[70vh] bg-mist text-[16px] leading-[1.5] text-ink theme-light [--focus-offset:2px] print:min-h-0 print:bg-white print:text-[12.5px]"
+        id="main"
+        tabIndex={-1}
+      >
+        <h1 className="sr-only">Decision Grade</h1>
         <div id="dg" ref={toolRef}>
-          <div className="dg-main" id="dg-view">
+          <div className="mx-auto min-h-screen max-w-[1180px] px-6 pt-8 pb-18 print:max-w-none print:p-0" id="dg-view">
             <noscript>
-              <div className="sheet stack" style={{ marginBottom: '22px' }}>
-                <h2>Decision Grade needs JavaScript</h2>
+              <div className={`${t.sheetStack} mb-5.5`}>
+                <h2 className={t.sheetH2}>Decision Grade needs JavaScript</h2>
                 <p>The tool runs entirely in your browser, so it cannot work with JavaScript turned off. Nothing you type leaves this page.</p>
               </div>
             </noscript>
             {content}
           </div>
-          <div className="dg-foot">
+          <div className="mx-auto flex max-w-[1180px] flex-wrap justify-between gap-x-6 gap-y-2 px-6 pb-11 text-[14.5px] text-slate print:hidden!">
             <span>Decision Grade by AscenexaAI. A structured self-assessment, not advice.</span>
             <span>Runs in your browser. Nothing you type leaves this page.</span>
           </div>

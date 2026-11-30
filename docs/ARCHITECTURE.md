@@ -16,7 +16,7 @@ Details that matter:
 
 - **No inline scripts.** The CSP forbids them. Rendering uses `renderToString` after a first pass that loads code-split routes. React's streaming output can move large sections into hidden blocks revealed by inline scripts, so it is not used for the final HTML.
 - **No hydration mismatches.** Anything that depends on the browser (stored bets, session answers, `?topic=`) is applied after hydration. Use `useHydrated()` for that.
-- **No-JavaScript fallback.** CSS hides interactive-only controls under `html.no-js`. `public/boot.js`, a tiny external script, swaps the class to `js` before first paint.
+- **No-JavaScript fallback.** The `js:` and `no-js:` variants hide interactive-only controls when JavaScript is off. `public/boot.js`, a tiny external script, swaps the class to `js` before first paint.
 - **Code splitting.** React and the router are a separately cached `vendor` chunk. The Decision Grade tool loads only on its page.
 
 ## Routes and URLs
@@ -63,7 +63,16 @@ features/decision-grade/
 
 ## Styling
 
-`src/styles/site.css` is the brand identity (navy, lime, green, AX Web Sans) carried over from v1 unchanged. Its tokens match `brand-tokens.css` in the brand kit (kept outside this repository). `tool.css` styles Decision Grade under `.dg`. Visual parity with v1 was checked by diffing full-page screenshots of every page at 1280 px and 390 px. The only difference was 0.001% of pixels on one page, which is anti-aliasing noise.
+Styling is **Tailwind CSS v4**, utility-first.
+
+- **Tokens.** `src/styles/index.css` defines the brand palette, font and animations in `@theme`. Tailwind's default colours are switched off, so only brand colours exist (`bg-navy`, `text-lime`, `border-line`, `text-go`/`hold`/`stop` for verdicts). The values match `brand-tokens.css` in the brand kit (kept outside this repository).
+- **Navy and light sections.** A section on navy adds `theme-navy`. Headings, leads, "more" links, plain links and focus rings read CSS variables set by the theme, so they turn white or lime without per-element overrides. A white card on navy resets with `theme-light`.
+- **Typography roles.** `text-display`, `text-title`, `text-subtitle` and `text-lead` are custom utilities for the brand guide's type scale.
+- **Repeated patterns are components, not classes.** `Band` / `BandHead`, `PageHead` / `ClosingBand`, `Entry`, `Status`, `Stamp`, `Harness` (in `src/components/ui/`). Shared class sets (buttons, lists, layout grids) live in `src/components/ui/classes.ts`, and Decision Grade's in `src/features/decision-grade/tool/ui.ts`.
+- **Variants used:** `max-[Npx]:` for v1's breakpoints, `js:` / `no-js:` for the no-JavaScript fallback, `print:` for the printed brief, `forced-colors:` for Windows high-contrast, `motion-safe:` for the stamp animation.
+- **Class order** is enforced by `prettier-plugin-tailwindcss`.
+
+Visual parity with v1 is checked by diffing full-page screenshots of every page, every Decision Grade step, the brief in print mode and key interactions, at 1280 px and 390 px, plus a comparison of all visible text. Everything matches pixel for pixel except one intentional difference: the privacy and not-found pages keep their side padding on phones (v1 lost it to a CSS override, so text touched the screen edge).
 
 ## Backend (future)
 

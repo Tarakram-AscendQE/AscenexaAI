@@ -3,6 +3,7 @@ import { blank3, cleanScores, CRIT, disagreements, LENS, LENS_KEYS, lens, type L
 import { copyText } from '@/lib/clipboard';
 import { GroupLabel, NavFoot, ProofBox, Seg, StepHead, TextField } from '../controls';
 import { useBet, useTool } from '../ToolContext';
+import * as t from '../ui';
 
 const SCORE_CODE_PREFIX = 'DG1.';
 
@@ -53,31 +54,34 @@ export function ScoreView() {
   };
 
   const block = (k: LensKey) => (
-    <section className="sheet" key={k}>
-      <div className="dimhead">
+    <section className={t.sheet} key={k}>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <h2>{LENS[k][0]}</h2>
-          <p className="muted small">{LENS[k][1]}</p>
+          <h2 className={t.sheetH2}>{LENS[k][0]}</h2>
+          <p className={t.smallMuted}>{LENS[k][1]}</p>
         </div>
-        <span className="num">{two ? '' : m[k] == null ? '–' : m[k].toFixed(1)}</span>
+        <span className="text-[24px] font-bold text-navy tabular-nums">{two ? '' : m[k] == null ? '–' : m[k].toFixed(1)}</span>
       </div>
       {CRIT[k].map((s, i) => {
         const d = !two && dis.find((x) => x.k === k && x.i === i);
         return (
-          <div className="crit" key={s[0]}>
+          <div
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 border-t border-line py-3 max-[520px]:grid-cols-[minmax(0,1fr)]"
+            key={s[0]}
+          >
             <div>
-              <div className="t">
+              <div className="font-bold text-navy">
                 {s[0]}
                 {d && (
                   <>
                     {' '}
-                    <span className="tag" style={{ color: 'var(--stop)', borderColor: 'var(--stop)' }}>
+                    <span className={t.tagStop}>
                       Scorers: {d.a} and {d.c}
                     </span>
                   </>
                 )}
               </div>
-              <div className="a">
+              <div className="text-[14px] text-slate">
                 1 = {s[1]}. 5 = {s[2]}.
               </div>
             </div>
@@ -96,26 +100,26 @@ export function ScoreView() {
 
   return (
     <>
-      <section className="sheet stack">
+      <section className={t.sheetStack}>
         <StepHead
           n={3}
           title="Score the bet"
           mins="8 minutes"
           lede="Nine criteria, 1 to 5, where 5 is always better. Then name how you know. A score without a named source counts as assumed."
         />
-        <div className="stack" style={{ gap: '8px' }}>
+        <div className="flex flex-col gap-2">
           <GroupLabel>One opinion is an opinion. Get a second.</GroupLabel>
-          <div className="chips">
-            <button type="button" id="who1" className={two ? '' : 'on'} aria-pressed={!two} onClick={() => setScorer(1)}>
+          <div className={t.chips}>
+            <button type="button" id="who1" className={t.chip(!two)} aria-pressed={!two} onClick={() => setScorer(1)}>
               First scorer
             </button>
-            <button type="button" id="who2" className={two ? 'on' : ''} aria-pressed={two} onClick={() => setScorer(2)}>
+            <button type="button" id="who2" className={t.chip(two)} aria-pressed={two} onClick={() => setScorer(2)}>
               Second scorer, scoring blind
             </button>
           </div>
           {two && (
             <>
-              <div className="grid2">
+              <div className={t.grid2}>
                 <TextField
                   id="f-s2"
                   label="Who is the second scorer?"
@@ -124,44 +128,42 @@ export function ScoreView() {
                   onChange={(v) => update((x) => void (x.scorer2 = v))}
                 />
               </div>
-              <p className="small muted">
-                The first scorer’s numbers are hidden on this tab. Where the two differ by two points or more, the tool holds the bet until you resolve it.
+              <p className={t.smallMuted}>
+                The first scorer's numbers are hidden on this tab. Where the two differ by two points or more, the tool holds the bet until you resolve it.
               </p>
             </>
           )}
           <details>
-            <summary className="small" style={{ cursor: 'pointer' }}>
-              Second scorer on another computer?
-            </summary>
-            <div className="stack" style={{ marginTop: '10px', gap: '8px' }}>
-              <p className="small muted">
+            <summary className={`${t.small} ${t.summary}`}>Second scorer on another computer?</summary>
+            <div className="mt-2.5 flex flex-col gap-2">
+              <p className={t.smallMuted}>
                 Send them the bet with your scores removed. They load it under Back up or restore, score it, press Copy my scores and send you the code.
               </p>
-              <div className="row">
-                <button type="button" className="btn ghost sm" onClick={() => void copyInvite()}>
+              <div className={t.row}>
+                <button type="button" className={t.btn.ghostSm} onClick={() => void copyInvite()}>
                   Copy the bet without scores
                 </button>
-                <button type="button" className="btn ghost sm" onClick={() => void copyScores()}>
+                <button type="button" className={t.btn.ghostSm} onClick={() => void copyScores()}>
                   Copy my scores
                 </button>
               </div>
-              <div className="row">
+              <div className={t.row}>
                 <input
                   type="text"
                   id="pasteScores"
-                  placeholder="Paste a colleague’s score code"
+                  placeholder="Paste a colleague's score code"
                   aria-label="Colleague score code"
-                  style={{ maxWidth: '300px' }}
+                  className={`${t.input} max-w-[300px]`}
                   value={pasted}
                   onChange={(e) => setPasted(e.target.value)}
                 />
-                <button type="button" className="btn ghost sm" onClick={applyScores}>
+                <button type="button" className={t.btn.ghostSm} onClick={applyScores}>
                   Add as second scorer
                 </button>
                 {b.scores2 && (
                   <button
                     type="button"
-                    className="btn ghost sm"
+                    className={t.btn.ghostSm}
                     onClick={() => {
                       update((x) => {
                         x.scores2 = null;
@@ -174,7 +176,7 @@ export function ScoreView() {
                   </button>
                 )}
               </div>
-              <span id="scoreMsg" className="small muted" role="status">
+              <span id="scoreMsg" className={t.smallMuted} role="status">
                 {msg}
               </span>
             </div>
@@ -182,9 +184,9 @@ export function ScoreView() {
         </div>
       </section>
       {LENS_KEYS.map(block)}
-      <details className="sheet">
-        <summary style={{ cursor: 'pointer', fontWeight: 600 }}>How the verdict is decided</summary>
-        <ul className="plain" style={{ marginTop: '12px' }}>
+      <details className={t.sheet}>
+        <summary className={`${t.summary} font-semibold`}>How the verdict is decided</summary>
+        <ul className={`${t.plainList} mt-3`}>
           <li>There is no weighted total. Each lens is the average of its three criteria, and each must clear its own bar.</li>
           <li>
             <b>Now</b>: Worth it at 3.5 or more; Buildable and Governable at 3.0 or more; named sources behind the scores; no scorer disagreement of two points
@@ -202,7 +204,7 @@ export function ScoreView() {
           </li>
           <li>After a Now, the tool lowers each score by one point in turn. If any single change flips the verdict, it says which.</li>
           <li>
-            These bars are judgement calls by the tool’s authors. They have not been calibrated against outcomes. Use the verdict to structure the discussion,
+            These bars are judgement calls by the tool's authors. They have not been calibrated against outcomes. Use the verdict to structure the discussion,
             not to end it.
           </li>
         </ul>

@@ -1,4 +1,6 @@
 import { Link } from 'react-router';
+import { more } from '@/components/ui/classes';
+import { Stamp } from '@/components/ui/Stamp';
 import { caseCheck, formatMoney, payText, sample, SAMPLES, valueCalc, VERD, verdict, type SampleKey } from '@/features/decision-grade/logic';
 
 const TEXT: Record<SampleKey, string> = {
@@ -13,7 +15,7 @@ const TEXT: Record<SampleKey, string> = {
  */
 export function SampleDockets() {
   return (
-    <div className="dockets" id="dockets">
+    <div className="grid grid-cols-3 gap-5 max-[940px]:grid-cols-[minmax(0,1fr)]" id="dockets">
       {SAMPLES.map(([key, industry]) => {
         const b = sample(key);
         const v = verdict(b);
@@ -30,16 +32,20 @@ export function SampleDockets() {
             ' of 8 conditions met.'
           : 'Triage only. No boundary, no owner, nothing to score yet.';
         return (
-          <Link key={key} className="docket-card" to={'/decision-grade#sample=' + key + (deep ? '&view=brief' : '')}>
-            <span className="docket-meta">{industry} sample</span>
-            <span className="stampwrap">
-              <span className={'stamp sm v-' + v.code + (label.length > 9 ? ' long' : '')}>{label}</span>
+          <Link
+            key={key}
+            className="flex min-h-[300px] flex-col gap-3.5 rounded-lg border border-line bg-white p-[26px] text-ink no-underline hover:border-navy"
+            to={'/decision-grade#sample=' + key + (deep ? '&view=brief' : '')}
+          >
+            <span className="text-[14.5px] text-slate">{industry} sample</span>
+            <span className="min-h-[74px] pt-3 pb-2.5 pl-1.5">
+              <Stamp code={v.code} label={label} size="sm" />
             </span>
-            <h3>{b.name}</h3>
-            <p>{TEXT[key]}</p>
-            <span className="docket-meta">{meta}</span>
-            <span className="more">
-              Open this sample<span className="vh"> brief</span>
+            <h3 className="text-[21px] leading-[1.25] tracking-[-.015em]">{b.name}</h3>
+            <p className="text-[16px] text-slate">{TEXT[key]}</p>
+            <span className="text-[14.5px] text-slate">{meta}</span>
+            <span className={`${more} mt-auto`}>
+              Open this sample<span className="sr-only"> brief</span>
             </span>
           </Link>
         );

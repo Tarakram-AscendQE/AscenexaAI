@@ -2,7 +2,7 @@
 
 Website and the free **Decision Grade** tool for AscenexaAI (AI development and engineering).
 
-- **Frontend**: React 19, TypeScript, Vite, React Router. Every page is pre-rendered to static HTML at build time, then hydrated in the browser, so pages are fast, indexable and readable without JavaScript.
+- **Frontend**: React 19, TypeScript, Vite, React Router, Tailwind CSS v4. Every page is pre-rendered to static HTML at build time, then hydrated in the browser, so pages are fast, indexable and readable without JavaScript.
 - **Backend**: not built yet. `backend/` is reserved for it (see [backend/README.md](backend/README.md)).
 - **Hosting**: any static host, or the included Docker image (non-root nginx with a strict security policy).
 
@@ -23,7 +23,7 @@ Website and the free **Decision Grade** tool for AscenexaAI (AI development and 
 │   │   ├── components/    Shared layout and UI pieces
 │   │   ├── config/        Site settings from environment variables
 │   │   ├── lib/           Small browser helpers (storage, clipboard)
-│   │   └── styles/        Brand identity CSS (unchanged from v1) and tool CSS
+│   │   └── styles/        Tailwind entry: brand tokens, theme switch, element defaults
 │   ├── public/            Fonts, icons, social image, manifest, host headers
 │   ├── e2e/               Playwright browser and accessibility tests
 │   ├── scripts/           Pre-renderer, preview server, security headers

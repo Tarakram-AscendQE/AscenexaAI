@@ -55,9 +55,9 @@ test('pages work without JavaScript', async ({ browser }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Build useful AI.');
   // All three context panels are readable, and the sample verdicts are already computed.
-  await expect(page.locator('.context-panel')).toHaveCount(3);
-  for (const p of await page.locator('.context-panel').all()) await expect(p).toBeVisible();
-  await expect(page.locator('.docket-card .stamp')).toHaveText(['Now', 'Next', 'Not a bet yet']);
+  await expect(page.getByRole('tabpanel', { includeHidden: true })).toHaveCount(3);
+  for (const p of await page.getByRole('tabpanel', { includeHidden: true }).all()) await expect(p).toBeVisible();
+  await expect(page.locator('#dockets [data-stamp]')).toHaveText(['Now', 'Next', 'Not a bet yet']);
   await ctx.close();
 });
 
@@ -78,19 +78,19 @@ test('home triage gives a read and carries it into the tool', async ({ page }) =
   const card = page.locator('#triage');
   // Six yeses and a no on "will the error be caught": the rules say safety first.
   for (let i = 0; i < 7; i++) await card.getByRole('button', { name: i === 4 ? 'No' : 'Yes', exact: true }).click();
-  await expect(card.locator('.stamp')).toHaveText('Safety first');
+  await expect(card.locator('[data-stamp]')).toHaveText('Safety first');
   await card.getByRole('link', { name: 'Turn this read into a verdict' }).click();
   await expect(page).toHaveURL(/\/decision-grade#triage$/);
   await expect(page.getByRole('heading', { name: 'Triage' })).toBeVisible();
   await expect(page.locator('#c-triage\\.caught-n')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('.rail .stamp')).toHaveText('Safety first');
+  await expect(page.getByLabel('Verdict and case status').locator('[data-stamp]')).toHaveText('Safety first');
 });
 
 test('sample brief opens from the home page with the computed verdict', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.docket-card').first().click();
+  await page.locator('#dockets a').first().click();
   await expect(page).toHaveURL(/\/decision-grade#brief$/);
-  await expect(page.locator('#briefSheet .stamp')).toHaveText('Now');
+  await expect(page.locator('#briefSheet [data-stamp]')).toHaveText('Now');
   await expect(page.locator('#briefSheet')).toContainText('Case status: Decision-grade, 8 of 8 conditions met.');
 });
 
@@ -99,11 +99,11 @@ test('a bet survives a reload, and changes move the verdict', async ({ page }) =
   await page.getByRole('button', { name: 'Start a two-minute triage' }).click();
   await page.getByLabel('What is the bet?').fill('Returns triage for the help desk');
   for (const q of ['bounded', 'owner', 'metric', 'inputs', 'caught', 'quarter', 'payback']) await page.locator(`#c-triage\\.${q}-y`).click();
-  await expect(page.locator('.rail .stamp')).toHaveText('Strong candidate');
+  await expect(page.getByLabel('Verdict and case status').locator('[data-stamp]')).toHaveText('Strong candidate');
   await page.reload();
   await expect(page.getByLabel('What is the bet?')).toHaveValue('Returns triage for the help desk');
   await page.locator('#c-triage\\.owner-n').click();
-  await expect(page.locator('.rail .stamp')).toHaveText('Not a bet yet');
+  await expect(page.getByLabel('Verdict and case status').locator('[data-stamp]')).toHaveText('Not a bet yet');
 });
 
 test('contact topic links preselect the topic', async ({ page }) => {

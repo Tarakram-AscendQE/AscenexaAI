@@ -16,7 +16,7 @@ These items are carried over from the v1 handover (26 November 2026), plus what 
 - [ ] Hosting: GoDaddy Node.js app ([DEPLOY-GODADDY.md](DEPLOY-GODADDY.md)), or the Docker images behind TLS.
 - [ ] Test in Safari and Firefox, on a real phone and with a real screen reader. Automated tests cover Chromium only, at desktop and phone sizes.
 - [ ] Blog database: point the app at MySQL (`DATABASE_URL` or `DB_*`), set `JWT_SECRET` and the first studio account (`STUDIO_ADMIN_USERNAME`, `STUDIO_ADMIN_PASSWORD`). The tables are created at start-up. Authors sign in at `/blogs/login`.
-- [ ] Blog images: keep the `blog-uploads` volume backed up, or configure S3/R2 (`STORAGE_*`) and add its public host to `img-src` in the CSP.
+- [ ] Blog images are stored in MySQL (`blog_images`): include that table in database backups, or configure S3/R2 (`STORAGE_*`) and add its public host to `img-src` in the CSP.
 - [ ] Blog topics: review the studio's topic and type lists in `frontend/src/features/blog/topics.ts`.
 - [ ] Blog search visibility: articles load in the browser, so search engines see them only after rendering JavaScript, and they are not in `sitemap.xml`. If blog search traffic matters, add server-side rendering of articles or a sitemap generated from the API.
 - [ ] After DNS is live, check the security headers with a scanner such as securityheaders.com, and confirm old `.html` links redirect.

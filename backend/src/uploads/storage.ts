@@ -1,21 +1,38 @@
 /**
- * Where article images are kept. With STORAGE_* set they go to S3-compatible object storage
- * (Cloudflare R2, AWS S3: only the settings differ); otherwise to UPLOAD_DIR on local disk, served
- * by this API at UPLOAD_BASE_URL. Local disk is fine for development but is lost with the container
- * unless UPLOAD_DIR is a mounted volume.
+ * Where article images are kept, in order of preference:
+ *   1. S3-compatible object storage (Cloudflare R2, AWS S3) when STORAGE_* is set;
+ *   2. the MySQL database (table blog_images) when the blog uses MySQL: images then survive
+ *      redeploys on hosts whose disk is rebuilt with every deployment, such as GoDaddy;
+ *   3. UPLOAD_DIR on local disk otherwise (development with BLOG_STORE=memory).
+ * Database and disk images are served by this API at UPLOAD_BASE_URL (see app.ts).
  */
 import { createHash, createHmac } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 import type { Config, StorageConfig } from '../config.ts';
+import { HttpError } from '../http/errors.ts';
+
+export interface StoredImage {
+  data: Buffer;
+  contentType: string;
+}
 
 export interface ImageStore {
   /** Saves the image and returns the public URL to store with the article. */
   save(buffer: Buffer, filename: string, contentType: string): Promise<string>;
-  /** Deletes a locally stored image. Returns false if it was not on local disk. */
-  removeLocal(filename: string): Promise<boolean>;
-  readonly kind: 'local' | 'object-storage';
+  /** Reads an image kept in the database. Null when missing, and always for the other stores. */
+  read(filename: string): Promise<StoredImage | null>;
+  /** Deletes an image kept in the database or on local disk. Returns false if it was not there. */
+  remove(filename: string): Promise<boolean>;
+  readonly kind: 'database' | 'local' | 'object-storage';
 }
+
+/** Only the query method is used, so tests can stand in for the MySQL pool. */
+export type ImageDb = Pick<Pool, 'execute'>;
+
+/** Names this API generates (blog_<time>_<random>[_<name>].<ext>) and the previous site's: no paths. */
+const isImageName = (name: string) => /^[\w-][\w.-]{0,254}$/.test(name);
 
 export const isObjectStorageConfigured = (s: StorageConfig) => Boolean(s.endpoint && s.bucket && s.accessKeyId && s.secretAccessKey && s.publicUrl);
 
@@ -77,8 +94,38 @@ async function putObject(s: StorageConfig, key: string, body: Buffer, contentTyp
   }
 }
 
-export function createImageStore(cfg: Config): ImageStore {
+/** Images as rows of blog_images (db/schema.sql). */
+export function databaseImageStore(db: ImageDb, baseUrl: string): ImageStore {
+  return {
+    kind: 'database',
+    async save(buffer, filename, contentType) {
+      try {
+        await db.execute('INSERT INTO blog_images (filename, content_type, size, data) VALUES (?, ?, ?, ?)', [filename, contentType, buffer.length, buffer]);
+      } catch (err) {
+        // The database's max_allowed_packet is smaller than the image.
+        if ((err as { code?: string }).code === 'ER_NET_PACKET_TOO_LARGE') throw new HttpError(413, 'That image is too large to store. Use a smaller image.');
+        throw err;
+      }
+      return `${baseUrl}/${filename}`;
+    },
+    async read(filename) {
+      if (!isImageName(filename)) return null;
+      const [rows] = await db.execute<RowDataPacket[]>('SELECT content_type, data FROM blog_images WHERE filename = ? LIMIT 1', [filename]);
+      const row = rows[0];
+      return row ? { data: row.data as Buffer, contentType: row.content_type as string } : null;
+    },
+    async remove(filename) {
+      if (!isImageName(filename)) return false;
+      const [res] = await db.execute<ResultSetHeader>('DELETE FROM blog_images WHERE filename = ?', [filename]);
+      return res.affectedRows > 0;
+    },
+  };
+}
+
+/** The image store for this configuration; `db` is the MySQL pool when the blog uses one. */
+export function createImageStore(cfg: Config, db?: ImageDb | null): ImageStore {
   const remote = isObjectStorageConfigured(cfg.storage);
+  if (!remote && db) return databaseImageStore(db, cfg.uploads.baseUrl);
   return {
     kind: remote ? 'object-storage' : 'local',
     async save(buffer, filename, contentType) {
@@ -91,11 +138,11 @@ export function createImageStore(cfg: Config): ImageStore {
       await writeFile(path.join(cfg.uploads.dir, filename), buffer, { flag: 'wx' });
       return `${cfg.uploads.baseUrl}/${filename}`;
     },
-    async removeLocal(filename) {
-      const safe = path.basename(filename);
-      if (!safe || safe !== filename) return false;
+    read: () => Promise.resolve(null),
+    async remove(filename) {
+      if (remote || !isImageName(filename)) return false;
       try {
-        await unlink(path.join(cfg.uploads.dir, safe));
+        await unlink(path.join(cfg.uploads.dir, filename));
         return true;
       } catch {
         return false;

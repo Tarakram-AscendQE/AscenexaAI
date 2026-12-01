@@ -43,8 +43,20 @@ export function createApp({ config, blogs, users, images, siteDir }: AppDeps): E
     res.type('text/plain').send('ok\n');
   });
 
-  // Locally stored article images. Their names are random and never reused, so they cache for a year.
-  if (images.kind === 'local') {
+  // Article images kept by this API. Their names are random and never reused, so they cache for a year.
+  const imageHeaders = { 'Cache-Control': 'public, max-age=31536000, immutable', 'Cross-Origin-Resource-Policy': 'same-origin' };
+  if (images.kind === 'database') {
+    app.get(`${config.uploads.baseUrl}/:name`, apiHeaders, async (req, res, next) => {
+      const image = await images.read(req.params.name as string);
+      if (!image) {
+        next(); // Not in the database: try the disk below (images uploaded before they moved there).
+        return;
+      }
+      res.set({ ...imageHeaders, 'Content-Type': image.contentType, 'Content-Length': String(image.data.length) });
+      res.end(req.method === 'HEAD' ? undefined : image.data);
+    });
+  }
+  if (images.kind !== 'object-storage') {
     app.use(
       config.uploads.baseUrl,
       apiHeaders,
@@ -52,10 +64,7 @@ export function createApp({ config, blogs, users, images, siteDir }: AppDeps): E
         index: false,
         dotfiles: 'deny',
         fallthrough: false,
-        setHeaders: (res) => {
-          res.set('Cache-Control', 'public, max-age=31536000, immutable');
-          res.set('Cross-Origin-Resource-Policy', 'same-origin');
-        },
+        setHeaders: (res) => res.set(imageHeaders),
       }),
     );
   }

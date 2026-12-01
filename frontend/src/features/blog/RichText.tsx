@@ -7,9 +7,15 @@ import type { ReactNode } from 'react';
 import { safeImageSrc } from './format';
 import type { DocNode } from './types';
 
-/** Article typography: the site's type scale, a readable measure, quiet rules. */
-export const proseClass =
-  'max-w-[68ch] text-[18.5px] leading-[1.7] text-ink [&_h2]:mt-11 [&_h2]:mb-3.5 [&_h2]:text-[clamp(26px,3vw,32px)] [&_h2]:leading-[1.15] [&_h2]:tracking-[-.025em] [&_h3]:mt-9 [&_h3]:mb-3 [&_h3]:text-[23px] [&_h3]:leading-[1.25] [&_h3]:tracking-[-.015em] [&_h4]:mt-7 [&_h4]:mb-2.5 [&_h4]:text-[19px] [&_p]:mt-4.5 [&_p:first-child]:mt-0 [&_ul]:mt-4.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mt-4.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-1.5 [&_li>p]:mt-0 [&_li::marker]:text-green [&_blockquote]:mt-6 [&_blockquote]:pl-6 [&_blockquote]:text-slate [&_blockquote]:italic [&_pre]:mt-5 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-navy [&_pre]:p-4.5 [&_pre]:text-[15px] [&_pre]:leading-[1.55] [&_pre]:text-on-navy [&_:not(pre)>code]:rounded-[3px] [&_:not(pre)>code]:bg-wash [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:text-[.9em] [&_hr]:my-10 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-line [&_figure]:mt-7 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img]:border-line';
+/** Article body typography: the site's type scale, a readable measure, quiet rules. Headings are separate. */
+export const proseBody =
+  'max-w-[68ch] text-[18.5px] leading-[1.7] text-ink [&_p]:mt-4.5 [&_p:first-child]:mt-0 [&_ul]:mt-4.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:mt-4.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:mt-1.5 [&_li>p]:mt-0 [&_li::marker]:text-green [&_blockquote]:mt-6 [&_blockquote]:pl-6 [&_blockquote]:text-slate [&_blockquote]:italic [&_pre]:mt-5 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-navy [&_pre]:p-4.5 [&_pre]:text-[15px] [&_pre]:leading-[1.55] [&_pre]:text-on-navy [&_:not(pre)>code]:rounded-[3px] [&_:not(pre)>code]:bg-wash [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:text-[.9em] [&_hr]:my-10 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-line [&_figure]:mt-7 [&_img]:block [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-md [&_img]:border [&_img]:border-line';
+
+/** Published heading sizes: the article title is the page's h1, so body headings start at h2. */
+export const proseHeadings =
+  '[&_h2]:mt-11 [&_h2]:mb-3.5 [&_h2]:text-[clamp(26px,3vw,32px)] [&_h2]:leading-[1.15] [&_h2]:tracking-[-.025em] [&_h3]:mt-9 [&_h3]:mb-3 [&_h3]:text-[23px] [&_h3]:leading-[1.25] [&_h3]:tracking-[-.015em] [&_h4]:mt-7 [&_h4]:mb-2.5 [&_h4]:text-[19px]';
+
+export const proseClass = `${proseBody} ${proseHeadings}`;
 
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/(?!\/)|#)/i;
 

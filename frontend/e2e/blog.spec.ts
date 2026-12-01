@@ -12,7 +12,7 @@ async function signIn(page: Page) {
   await page.getByLabel('Username').fill(STUDIO_USER.username);
   await page.getByLabel('Password', { exact: true }).fill(STUDIO_USER.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Blog studio' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Articles' })).toBeVisible();
 }
 
 async function axe(page: Page) {
@@ -24,7 +24,7 @@ test('the header links to the blog, and the blog page loads articles from the AP
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
   if (await page.getByRole('button', { name: 'Menu' }).isVisible()) await page.getByRole('button', { name: 'Menu' }).click();
-  await nav.getByRole('link', { name: 'Blogs' }).click();
+  await nav.getByRole('link', { name: 'Blog', exact: true }).click();
   await expect(page).toHaveURL(/\/blogs$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Notes from the build.' })).toBeVisible();
   await expect(page.getByText('Loading articles…')).toBeHidden();
@@ -49,12 +49,10 @@ test('an author writes, publishes, edits and deletes an article', async ({ page 
   await axe(page);
 
   // Write and publish.
-  await page.getByRole('button', { name: 'Write an article' }).click();
+  await page.getByRole('button', { name: 'New article' }).click();
   await expect(page.getByRole('toolbar', { name: 'Formatting' })).toBeVisible();
   await page.getByLabel('Title').fill(title);
-  await page.getByLabel('Topic').selectOption('AI-DLC');
-  await page.getByLabel('Type').selectOption('Field note');
-  await page.getByLabel('Summary').fill('What we learned wiring a blog into a static site.');
+  await page.getByLabel(/^Topic/).selectOption('AI-DLC');
   await page.locator('input[type="file"][accept^="image/png"]').first().setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG });
   await expect(page.getByRole('img', { name: 'Article cover' })).toHaveAttribute('src', /^\/uploads\/blogs\/blog_.*_cover\.png$/);
   const body = page.getByLabel('Article body');
@@ -78,8 +76,13 @@ test('an author writes, publishes, edits and deletes an article', async ({ page 
 
   // Edit it.
   await page.goto('/blogs/login');
-  const card = page.getByRole('listitem').filter({ hasText: title });
-  await card.getByRole('button', { name: 'Edit' }).click();
+  // Published list -> click the article -> read-only -> Edit -> save.
+  await page.getByRole('button', { name: title, exact: true }).click();
+  await expect(page.getByLabel('Title')).toHaveAttribute('readonly', '');
+  await expect(page.getByRole('toolbar', { name: 'Formatting' })).toHaveCount(0);
+  await axe(page);
+  await page.getByRole('button', { name: 'Edit article' }).click();
+  await expect(page.getByRole('toolbar', { name: 'Formatting' })).toBeVisible();
   await page.getByLabel('Title').fill(`${title} (revised)`);
   await page.getByRole('button', { name: 'Update' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'was updated' })).toBeVisible();

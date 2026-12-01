@@ -1,20 +1,23 @@
 /**
- * Write or edit an article: cover image, title, rich-text body (TipTap), topic, type, summary and
- * tags. "View" opens the same screen read-only, with an Edit button. Loaded only inside the studio.
+ * Write or edit an article: cover image, title, rich-text body (TipTap) and an optional topic.
+ * The summary shown on the blog is taken from the article's opening lines. "View" opens the same
+ * screen read-only, with an Edit button. Loaded only inside the studio.
  */
 import Image from '@tiptap/extension-image';
 import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { useEffect, useRef, useState, type ChangeEvent, type ReactNode, type SubmitEvent } from 'react';
-import { buttons } from '@/components/ui/classes';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode, type SubmitEvent } from 'react';
 import { cx } from '@/lib/cx';
 import { ApiError, blogApi } from '../api';
 import { clip, plainText, safeImageSrc } from '../format';
-import { proseClass } from '../RichText';
-import { TOPICS, TYPES } from '../topics';
-import type { Blog, BlogInput, DocNode } from '../types';
+import { proseBody } from '../RichText';
+import { TOPICS } from '../topics';
+import type { Blog, DocNode } from '../types';
 import { btnSm, errorNotice, field, hint, input, notice } from '../ui';
+import { ArrowLeftIcon, BoldIcon, CodeIcon, DividerIcon, ImagePlusIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, QuoteIcon } from './icons';
+import { barButton, barLink, studioBody } from './bar';
+import { StudioBar } from './StudioBar';
 
 interface EditorProps {
   blog: Blog | null;
@@ -22,18 +25,21 @@ interface EditorProps {
   /** Back to the list, with a message to show there (empty when nothing changed). */
   onDone: (message: string) => void;
   onExpired: () => void;
+  onSignOut: () => void;
 }
 
 const MAX_IMAGE_MB = 15;
 
 /** Editor typography: the published article's, with the editor's own heading levels (h1-h3). */
 const editorClass = cx(
-  proseClass,
-  'min-h-[320px] rounded-md py-2 focus:outline-none [&_h1]:mt-11 [&_h1]:mb-3.5 [&_h1]:text-[clamp(26px,3vw,32px)] [&_h1]:leading-[1.15] [&_h1]:tracking-[-.025em] [&_h2]:text-[23px] [&_h2]:leading-[1.25] [&_h2]:tracking-[-.015em] [&_h3]:text-[19px] [&_img.ProseMirror-selectednode]:outline-3 [&_img.ProseMirror-selectednode]:outline-green [&_p.is-editor-empty:first-child]:before:pointer-events-none [&_p.is-editor-empty:first-child]:before:float-left [&_p.is-editor-empty:first-child]:before:h-0 [&_p.is-editor-empty:first-child]:before:text-[#757575] [&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
+  proseBody,
+  // The published h2, h3 and h4 sizes, on the editor's own h1, h2 and h3.
+  '[&_h1]:mt-11 [&_h1]:mb-3.5 [&_h1]:text-[clamp(26px,3vw,32px)] [&_h1]:leading-[1.15] [&_h1]:tracking-[-.025em] [&_h2]:mt-9 [&_h2]:mb-3 [&_h2]:text-[23px] [&_h2]:leading-[1.25] [&_h2]:tracking-[-.015em] [&_h3]:mt-7 [&_h3]:mb-2.5 [&_h3]:text-[19px]',
+  'min-h-[360px] py-1 focus:outline-none [&_img.ProseMirror-selectednode]:outline-3 [&_img.ProseMirror-selectednode]:outline-green [&_p.is-editor-empty:first-child]:before:pointer-events-none [&_p.is-editor-empty:first-child]:before:float-left [&_p.is-editor-empty:first-child]:before:h-0 [&_p.is-editor-empty:first-child]:before:text-slate [&_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
 );
 
 const tool =
-  'inline-flex h-9 min-w-9 cursor-pointer items-center justify-center rounded-[5px] border-[1.5px] border-transparent bg-transparent px-2 text-[15px] leading-none font-bold text-navy hover:border-control aria-pressed:border-navy aria-pressed:bg-navy aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-45 forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:outline-[Highlight]';
+  'inline-flex size-9 flex-none cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-navy hover:bg-wash aria-pressed:bg-navy aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-45 forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:outline-[Highlight]';
 
 function isImage(file: File): string | null {
   if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)) return 'Choose a PNG, JPEG, WebP or GIF image.';
@@ -41,19 +47,18 @@ function isImage(file: File): string | null {
   return null;
 }
 
-const blankDoc: DocNode = { type: 'doc', content: [] };
+/** A new article: one empty paragraph, so the cursor and the placeholder have a line to sit on. */
+const blankDoc: DocNode = { type: 'doc', content: [{ type: 'paragraph' }] };
 
-export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, onExpired }: EditorProps) {
+export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, onExpired, onSignOut }: EditorProps) {
   const [readOnly, setReadOnly] = useState(startReadOnly);
   const [title, setTitle] = useState(blog?.title ?? '');
   const [cover, setCover] = useState<string | null>(blog?.cover_image_url ?? null);
   const [topic, setTopic] = useState(blog?.topic ?? '');
-  const [type, setType] = useState(blog?.type ?? '');
-  const [excerpt, setExcerpt] = useState(blog?.excerpt ?? '');
-  const [tags, setTags] = useState(() => (blog?.tags ?? []).filter((t) => t !== blog?.topic && t !== blog?.type).join(', '));
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [busy, setBusy] = useState<'' | 'cover' | 'save'>('');
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [dialog, setDialog] = useState<'' | 'link' | 'image'>('');
@@ -75,15 +80,16 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
         },
       }),
       Image.configure({ allowBase64: true }),
-      Placeholder.configure({ placeholder: 'Write the article here.' }),
+      Placeholder.configure({ placeholder: 'Write your article…' }),
     ],
-    content: blog?.content ?? blankDoc,
+    content: blog?.content.content?.length ? blog.content : blankDoc,
     editorProps: { attributes: { class: editorClass, 'aria-label': 'Article body', 'aria-multiline': 'true' } },
     onUpdate: () => setDirty(true),
   });
 
+  // Switching between read-only and editing is not a change to the article (no update event).
   useEffect(() => {
-    editor?.setEditable(!readOnly);
+    editor?.setEditable(!readOnly, false);
   }, [editor, readOnly]);
 
   // Grow the title box with its text.
@@ -118,9 +124,7 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
     setError(e instanceof Error ? e.message : fallback);
   };
 
-  const uploadCover = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  const uploadCover = async (file: File | undefined) => {
     if (!file) return;
     const problem = isImage(file);
     if (problem) {
@@ -139,6 +143,12 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
     }
   };
 
+  const dropCover = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    if (!readOnly && busy === '') void uploadCover(e.dataTransfer.files[0]);
+  };
+
   const save = async () => {
     if (!editor || busy) return;
     const body = editor.getJSON() as DocNode;
@@ -148,32 +158,17 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
       titleRef.current?.focus();
       return;
     }
-    if (!topic) {
-      setError('Choose a topic.');
-      document.getElementById('art-topic')?.focus();
-      return;
-    }
     if (!text && !body.content?.some((n) => n.type === 'image')) {
       setError('Write something in the article before publishing.');
       editor.commands.focus();
       return;
     }
-    const payload: BlogInput = {
-      title: title.trim(),
-      excerpt: excerpt.trim() || clip(text, 160),
-      content: body,
-      cover_image_url: cover,
-      topic,
-      type,
-      tags: tags
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean),
-    };
+    // Type and tags are not edited here: left out, an existing article keeps its own.
+    const fields = { title: title.trim(), excerpt: clip(text, 160), content: body, cover_image_url: cover, topic };
     setBusy('save');
     setError('');
     try {
-      const saved = blog ? await blogApi.update(blog.blog_id, payload) : await blogApi.create(payload);
+      const saved = blog ? await blogApi.update(blog.blog_id, fields) : await blogApi.create({ ...fields, type: '' });
       setDirty(false);
       onDone(blog ? `“${saved.title}” was updated.` : `“${saved.title}” is published.`);
     } catch (err) {
@@ -191,146 +186,163 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
   };
 
   const coverSrc = safeImageSrc(cover);
+  const topics = [...new Set([...TOPICS, ...(topic ? [topic] : [])])];
 
   return (
-    <div className="flex flex-col gap-7">
-      <h1 className="sr-only">{readOnly ? `Viewing: ${title}` : blog ? `Editing: ${blog.title}` : 'New article'}</h1>
-
-      {/* Top bar: back, mode, save. */}
-      <div className="sticky top-18 z-10 -mx-6 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-white/95 px-6 py-3 backdrop-blur-sm max-[1000px]:static">
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className={leaving ? btnSm.danger : btnSm.ghost} onClick={back}>
-            {leaving ? 'Discard changes and go back' : 'All articles'}
-          </button>
-          {leaving && (
+    <>
+      <StudioBar
+        actions={
+          <>
+            {readOnly ? (
+              <button
+                type="button"
+                className={barButton.primary}
+                onClick={() => {
+                  setReadOnly(false);
+                  setStatus('Editing is on.');
+                }}
+              >
+                Edit article
+              </button>
+            ) : (
+              <button type="button" className={barButton.primary} onClick={() => void save()} disabled={busy !== ''}>
+                {busy === 'save' ? (blog ? 'Updating…' : 'Publishing…') : blog ? 'Update' : 'Publish'}
+              </button>
+            )}
+            <button type="button" className={barButton.outline} onClick={onSignOut}>
+              Sign out
+            </button>
+          </>
+        }
+      >
+        {leaving ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-[15px] text-ink">Unsaved changes.</span>
+            <button type="button" className={btnSm.danger} onClick={back}>
+              Discard and go back
+            </button>
             <button type="button" className={btnSm.ghost} onClick={() => setLeaving(false)}>
               Keep editing
             </button>
-          )}
-          <span className="text-[15px] text-slate">{readOnly ? 'Read-only view' : blog ? 'Editing' : 'New article'}</span>
-        </div>
-        {readOnly ? (
-          <button
-            type="button"
-            className={btnSm.primary}
-            onClick={() => {
-              setReadOnly(false);
-              setStatus('Editing is on.');
-            }}
-          >
-            Edit this article
-          </button>
+          </span>
         ) : (
-          <button type="button" className={cx(buttons.lime, 'px-5 py-2.5')} onClick={() => void save()} disabled={busy !== ''}>
-            {busy === 'save' ? (blog ? 'Updating…' : 'Publishing…') : blog ? 'Update' : 'Publish'}
+          <button type="button" className={barLink} onClick={back}>
+            <ArrowLeftIcon />
+            All articles
           </button>
         )}
-      </div>
+      </StudioBar>
 
-      <p className="sr-only" role="status">
-        {status}
-      </p>
-      {error && (
-        <p className={errorNotice} role="alert">
-          {error}
+      <div className={studioBody}>
+        <h1 className="sr-only">{readOnly ? `Viewing: ${title}` : blog ? `Editing: ${blog.title}` : 'New article'}</h1>
+        <p className="sr-only" role="status">
+          {status}
         </p>
-      )}
+        {error && (
+          <p className={`${errorNotice} mb-6`} role="alert">
+            {error}
+          </p>
+        )}
 
-      <div className="grid grid-cols-[260px_minmax(0,1fr)] items-start gap-x-12 gap-y-8 max-[900px]:grid-cols-[minmax(0,1fr)]">
-        {/* Article details. */}
-        <aside className="flex flex-col gap-5 rounded-lg border border-line bg-mist p-5 min-[901px]:sticky min-[901px]:top-36" aria-label="Article details">
-          <label className={field}>
-            Topic
-            <select className={input} id="art-topic" value={topic} disabled={readOnly} onChange={(e) => change(setTopic)(e.target.value)} required>
-              <option value="">Choose a topic</option>
-              {[...new Set([...TOPICS, ...(topic ? [topic] : [])])].map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label className={field}>
-            Type
-            <select className={input} value={type} disabled={readOnly} onChange={(e) => change(setType)(e.target.value)}>
-              <option value="">None</option>
-              {[...new Set([...TYPES, ...(type ? [type] : [])])].map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label className={field}>
-            Summary
-            <span className={hint}>Shown on the blog and in search results. Left empty, the first lines of the article are used.</span>
-            <textarea
-              className={`${input} min-h-[120px] resize-y`}
-              maxLength={600}
-              value={excerpt}
-              readOnly={readOnly}
-              onChange={(e) => change(setExcerpt)(e.target.value)}
+        <div className="grid grid-cols-[280px_minmax(0,1fr)] items-start gap-x-8 gap-y-6 max-[900px]:grid-cols-[minmax(0,1fr)]">
+          {/* Article settings. */}
+          <aside className="rounded-xl border border-line bg-white p-6 min-[901px]:sticky min-[901px]:top-[92px]" aria-labelledby="art-settings">
+            <h2 id="art-settings" className="mb-4 text-[15px] leading-[1.3] tracking-normal text-slate">
+              Article settings
+            </h2>
+            <label className="flex flex-col gap-2 text-[15.5px] font-bold text-navy">
+              <span>
+                Topic <span className="font-normal text-slate">(optional)</span>
+              </span>
+              <select className={input} id="art-topic" value={topic} disabled={readOnly} onChange={(e) => change(setTopic)(e.target.value)}>
+                <option value="">No topic</option>
+                {topics.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+          </aside>
+
+          <div className="flex min-w-0 flex-col gap-7">
+            {editor && !readOnly && <Toolbar editor={editor} onLink={() => setDialog('link')} onImage={() => setDialog('image')} />}
+
+            {/* Cover image: click or drop. */}
+            <input
+              ref={coverInput}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                void uploadCover(file);
+              }}
+              tabIndex={-1}
+              aria-hidden="true"
             />
-          </label>
-          <label className={field}>
-            Tags
-            <span className={hint}>Separate with commas.</span>
-            <input className={input} type="text" maxLength={400} value={tags} readOnly={readOnly} onChange={(e) => change(setTags)(e.target.value)} />
-          </label>
-        </aside>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* Cover image. */}
-          <input
-            ref={coverInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
-            onChange={(e) => void uploadCover(e)}
-            tabIndex={-1}
-            aria-hidden="true"
-          />
-          {coverSrc ? (
-            <figure className="flex flex-col gap-3">
-              <img src={coverSrc} alt="Article cover" className="block max-h-[420px] w-full rounded-lg border border-line object-cover" />
-              {!readOnly && (
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" className={btnSm.ghost} disabled={busy === 'cover'} onClick={() => coverInput.current?.click()}>
-                    {busy === 'cover' ? 'Uploading…' : 'Change cover image'}
-                  </button>
-                  <button type="button" className={btnSm.danger} onClick={() => change(setCover)(null)}>
-                    Remove cover image
-                  </button>
-                </div>
-              )}
-            </figure>
-          ) : (
-            !readOnly && (
-              <div className="flex flex-col items-start gap-3 rounded-lg border-[1.5px] border-dashed border-control bg-mist p-6">
-                <p className="text-[16px] text-slate">A cover image shows on the blog and at the top of the article. Optional.</p>
-                <button type="button" className={btnSm.ghost} disabled={busy === 'cover'} onClick={() => coverInput.current?.click()}>
-                  {busy === 'cover' ? 'Uploading…' : 'Upload a cover image'}
+            {coverSrc ? (
+              <figure className="flex flex-col gap-3" onDragOver={(e) => !readOnly && e.preventDefault()} onDrop={dropCover}>
+                <img src={coverSrc} alt="Article cover" className="block max-h-[440px] w-full rounded-xl border border-line object-cover" />
+                {!readOnly && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={btnSm.ghost} disabled={busy === 'cover'} onClick={() => coverInput.current?.click()}>
+                      {busy === 'cover' ? 'Uploading…' : 'Change cover image'}
+                    </button>
+                    <button type="button" className={btnSm.danger} onClick={() => change(setCover)(null)}>
+                      Remove cover image
+                    </button>
+                  </div>
+                )}
+              </figure>
+            ) : (
+              !readOnly && (
+                <button
+                  type="button"
+                  className={cx(
+                    'flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl border-[1.5px] border-dashed px-6 py-9 text-center disabled:cursor-wait',
+                    dragging ? 'border-green bg-lime-wash' : 'border-control bg-white hover:border-green',
+                  )}
+                  disabled={busy === 'cover'}
+                  onClick={() => coverInput.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={dropCover}
+                >
+                  <span className="text-green">
+                    <ImagePlusIcon size={28} />
+                  </span>
+                  <span className="text-[17px] font-bold text-navy">{busy === 'cover' ? 'Uploading the cover image…' : 'Add a cover image'}</span>
+                  <span className="max-w-[56ch] text-[15px] text-slate">
+                    Shown on the article card and at the top of the article. JPEG, PNG, WebP or GIF up to {MAX_IMAGE_MB} MB.
+                  </span>
                 </button>
-              </div>
-            )
-          )}
+              )
+            )}
 
-          <textarea
-            ref={titleRef}
-            className="w-full resize-none overflow-hidden border-0 border-b border-line bg-transparent pb-3 text-[clamp(32px,4.4vw,48px)] leading-[1.08] font-bold tracking-[-.03em] text-navy placeholder:text-[#8a96a1] read-only:border-transparent focus:border-green focus:outline-none"
-            rows={1}
-            placeholder="Title"
-            aria-label="Title"
-            maxLength={300}
-            value={title}
-            readOnly={readOnly}
-            onChange={(e) => change(setTitle)(e.target.value)}
-          />
-
-          {editor && !readOnly && <Toolbar editor={editor} onLink={() => setDialog('link')} onImage={() => setDialog('image')} />}
-          {editor ? (
-            <EditorContent editor={editor} />
-          ) : (
-            <p className={notice} role="status">
-              Loading the editor…
-            </p>
-          )}
+            <div className="flex flex-col gap-4">
+              <textarea
+                ref={titleRef}
+                className="w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[clamp(34px,4.6vw,52px)] leading-[1.06] font-bold tracking-[-.032em] text-navy placeholder:text-slate focus:outline-none"
+                rows={1}
+                placeholder="Article title"
+                aria-label="Title"
+                maxLength={300}
+                value={title}
+                readOnly={readOnly}
+                onChange={(e) => change(setTitle)(e.target.value)}
+              />
+              {editor ? (
+                <EditorContent editor={editor} />
+              ) : (
+                <p className={notice} role="status">
+                  Loading the editor…
+                </p>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -351,7 +363,7 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
           />
         </>
       )}
-    </div>
+    </>
   );
 }
 
@@ -395,16 +407,14 @@ function Toolbar({ editor, onLink, onImage }: { editor: Editor; onLink: () => vo
       quote: e.isActive('blockquote'),
       code: e.isActive('codeBlock'),
       link: e.isActive('link'),
-      undo: e.can().undo(),
-      redo: e.can().redo(),
     }),
   });
   const chain = () => editor.chain().focus();
-  const sep = <span className="mx-1 h-6 w-px bg-line" aria-hidden="true" />;
+  const sep = <span className="mx-1.5 h-6 w-px flex-none bg-line" aria-hidden="true" />;
 
   return (
     <div
-      className="sticky top-[132px] z-[5] flex flex-wrap items-center gap-1 rounded-lg border border-line bg-white p-1.5 max-[1000px]:top-0"
+      className="sticky top-[76px] z-10 flex flex-wrap items-center gap-0.5 rounded-xl border border-line bg-white p-1.5 shadow-[0_8px_20px_-12px_rgba(16,30,44,.28)] max-[720px]:static"
       role="toolbar"
       aria-label="Formatting"
     >
@@ -413,7 +423,7 @@ function Toolbar({ editor, onLink, onImage }: { editor: Editor; onLink: () => vo
       </label>
       <select
         id="art-block"
-        className="h-9 rounded-[5px] border-[1.5px] border-control bg-white px-2 text-[15px] text-ink"
+        className="h-9 cursor-pointer rounded-md border-0 bg-wash pr-2 pl-3 text-[15px] font-bold text-navy"
         value={s.block}
         onChange={(e) => {
           const v = e.target.value;
@@ -424,47 +434,39 @@ function Toolbar({ editor, onLink, onImage }: { editor: Editor; onLink: () => vo
               .run();
         }}
       >
-        <option value="p">Paragraph</option>
-        <option value="h1">Heading</option>
-        <option value="h2">Subheading</option>
-        <option value="h3">Small heading</option>
+        <option value="p">Normal text</option>
+        <option value="h1">Heading 1</option>
+        <option value="h2">Heading 2</option>
+        <option value="h3">Heading 3</option>
       </select>
       {sep}
       <ToolButton label="Bold" on={s.bold} run={() => chain().toggleBold().run()}>
-        B
+        <BoldIcon />
       </ToolButton>
       <ToolButton label="Italic" on={s.italic} run={() => chain().toggleItalic().run()}>
-        <span className="font-normal italic">I</span>
+        <ItalicIcon />
       </ToolButton>
-      {sep}
       <ToolButton label="Bulleted list" on={s.bullet} run={() => chain().toggleBulletList().run()}>
-        Bulleted list
+        <ListIcon />
       </ToolButton>
       <ToolButton label="Numbered list" on={s.ordered} run={() => chain().toggleOrderedList().run()}>
-        Numbered list
+        <ListOrderedIcon />
       </ToolButton>
       <ToolButton label="Quote" on={s.quote} run={() => chain().toggleBlockquote().run()}>
-        “ ”
+        <QuoteIcon />
       </ToolButton>
       <ToolButton label="Code block" on={s.code} run={() => chain().toggleCodeBlock().run()}>
-        {'{ }'}
+        <CodeIcon />
       </ToolButton>
       <ToolButton label="Divider" run={() => chain().setHorizontalRule().run()}>
-        —
+        <DividerIcon />
       </ToolButton>
       {sep}
       <ToolButton label={s.link ? 'Edit link' : 'Add link'} on={s.link} run={onLink}>
-        Link
+        <LinkIcon />
       </ToolButton>
       <ToolButton label="Add image" run={onImage}>
-        Image
-      </ToolButton>
-      {sep}
-      <ToolButton label="Undo" disabled={!s.undo} run={() => chain().undo().run()}>
-        Undo
-      </ToolButton>
-      <ToolButton label="Redo" disabled={!s.redo} run={() => chain().redo().run()}>
-        Redo
+        <ImagePlusIcon />
       </ToolButton>
     </div>
   );

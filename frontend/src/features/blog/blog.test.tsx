@@ -27,7 +27,7 @@ const at = (path: string, element: React.ReactNode, route = '*') =>
 const cardTitles = () => within(document.getElementById('articles')!).queryAllByRole('heading', { level: 2 });
 
 describe('blog list', () => {
-  it('lists articles, filters by topic and searches, with pages of nine', async () => {
+  it('lists articles, filters by topic and searches, with pages of six (two rows of three)', async () => {
     const user = userEvent.setup();
     fakeApi([
       ...Array.from({ length: 10 }, (_, i) => makeBlog({ blog_id: i + 1 })),
@@ -35,9 +35,9 @@ describe('blog list', () => {
     ]);
     at('/blogs', <BlogsPage />);
     expect(await screen.findByRole('heading', { name: 'Article 1' })).toBeInTheDocument();
-    expect(cardTitles()).toHaveLength(9);
+    expect(cardTitles()).toHaveLength(6);
     await user.click(screen.getByRole('button', { name: 'Page 2' }));
-    expect(cardTitles()).toHaveLength(2);
+    expect(cardTitles()).toHaveLength(5);
 
     await user.click(screen.getByRole('button', { name: 'Agentic workflows' }));
     expect(cardTitles().map((h) => h.textContent)).toEqual(['Agents in production']);
@@ -45,7 +45,7 @@ describe('blog list', () => {
     await user.type(screen.getByLabelText('Search articles'), 'nothing matches this');
     expect(screen.getByText('No articles match that search.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all articles' }));
-    expect(cardTitles()).toHaveLength(9);
+    expect(cardTitles()).toHaveLength(6);
   });
 
   it('explains a failure and retries', async () => {
@@ -101,7 +101,7 @@ describe('studio', () => {
     await user.click(screen.getByRole('button', { name: 'Show' }));
     expect(screen.getByLabelText('Password', { selector: 'input' })).toHaveAttribute('type', 'text');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { name: 'Blog studio' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Articles' })).toBeInTheDocument();
     expect(readSession()?.token).toBe('tok');
 
     const card = (await screen.findByRole('heading', { name: 'Article 1' })).closest('li')!;
@@ -113,11 +113,55 @@ describe('studio', () => {
     expect(api.calls.find((c) => c.method === 'DELETE')?.auth).toBe('Bearer tok');
     expect(screen.queryByRole('heading', { name: 'Article 1' })).toBeNull();
 
-    await user.type(screen.getByLabelText('Search your articles'), 'zzz');
+    await user.type(screen.getByLabelText('Search articles'), 'zzz');
     expect(screen.getByText('No articles match that search.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(await screen.findByText('You have signed out.')).toBeInTheDocument();
     expect(readSession()).toBeNull();
+  });
+
+  it('opens an article read-only, edits it only after Edit, and returns to the list', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi([makeBlog({ blog_id: 1 }), makeBlog({ blog_id: 2 })]);
+    saveSession({ id: 1, username: 'editor', displayName: 'Editor', token: 'tok' });
+    at('/studio', <Studio />);
+
+    // Read-only: no toolbar, the title cannot be typed in, Edit is offered.
+    await user.click(await screen.findByRole('button', { name: 'Article 1' }));
+    expect(await screen.findByLabelText('Title')).toHaveAttribute('readonly');
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Update' })).toBeNull();
+
+    // Back without editing: straight to the list, nothing saved, no unsaved-changes prompt.
+    await user.click(screen.getByRole('button', { name: 'All articles' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Articles' })).toBeInTheDocument();
+    expect(api.calls.filter((c) => c.method === 'PUT')).toHaveLength(0);
+
+    // Open again, switch to editing, change the title, save.
+    await user.click(await screen.findByRole('button', { name: 'Article 1' }));
+    await user.click(await screen.findByRole('button', { name: 'Edit article' }));
+    expect(await screen.findByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
+    expect(screen.getByText('Body of article 1')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Title'));
+    await user.type(screen.getByLabelText('Title'), 'Article 1, revised');
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+
+    expect(await screen.findByText('“Article 1, revised” was updated.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Article 1, revised' })).toBeInTheDocument();
+    const put = api.calls.find((c) => c.method === 'PUT')!;
+    expect(put.url).toBe('/api/blogs/1');
+    expect((put.body as { content: { type: string } }).content.type).toBe('doc');
+  });
+
+  it('opens straight into editing from a card’s Edit action', async () => {
+    const user = userEvent.setup();
+    fakeApi([makeBlog({ blog_id: 1 })]);
+    saveSession({ id: 1, username: 'editor', displayName: 'Editor', token: 'tok' });
+    at('/studio', <Studio />);
+    const card = (await screen.findByRole('button', { name: 'Article 1' })).closest('li')!;
+    await user.click(within(card).getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).not.toHaveAttribute('readonly');
   });
 
   it('returns to sign-in when the session has expired', async () => {
@@ -162,5 +206,19 @@ describe('api client', () => {
       vi.fn(() => Promise.resolve(new Response('<html>', { status: 404, headers: { 'Content-Type': 'text/html' } }))),
     );
     await expect(blogApi.list()).rejects.toThrow('Could not reach the blog service.');
+  });
+});
+
+describe('studio list paging', () => {
+  it('shows six articles per page and moves between pages', async () => {
+    const user = userEvent.setup();
+    fakeApi(Array.from({ length: 8 }, (_, i) => makeBlog({ blog_id: i + 1 })));
+    saveSession({ id: 1, username: 'editor', displayName: 'Editor', token: 'tok' });
+    at('/studio', <Studio />);
+    const list = await screen.findByRole('list', { name: 'Articles' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(6);
+    await user.click(screen.getByRole('button', { name: 'Page 2' }));
+    expect(within(screen.getByRole('list', { name: 'Articles' })).getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Page 2' })).toHaveAttribute('aria-current', 'page');
   });
 });

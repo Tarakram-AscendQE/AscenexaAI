@@ -7,6 +7,8 @@ import { useHydrated } from '@/lib/useHydrated';
 import { clearSession, readSession, saveSession } from '../session';
 import type { Blog, StudioSession } from '../types';
 import { notice } from '../ui';
+import { studioBody } from './bar';
+import { StudioBar } from './StudioBar';
 import { StudioDashboard } from './StudioDashboard';
 import { StudioLogin } from './StudioLogin';
 
@@ -15,6 +17,20 @@ const ArticleEditor = lazy(() => import('./ArticleEditor'));
 
 type View = { name: 'list' } | { name: 'editor'; blog: Blog | null; readOnly: boolean };
 
+/** A bar and a status line, while something loads. */
+function Loading({ text }: { text: string }) {
+  return (
+    <>
+      <StudioBar />
+      <div className={studioBody}>
+        <p className={notice} role="status">
+          {text}
+        </p>
+      </div>
+    </>
+  );
+}
+
 export function Studio() {
   const hydrated = useHydrated();
   // undefined: use what is stored; null: signed out in this tab.
@@ -22,13 +38,7 @@ export function Studio() {
   const [view, setView] = useState<View>({ name: 'list' });
   const [flash, setFlash] = useState('');
 
-  if (!hydrated) {
-    return (
-      <p className={notice} role="status">
-        Opening the studio…
-      </p>
-    );
-  }
+  if (!hydrated) return <Loading text="Opening the studio…" />;
 
   const session = override === undefined ? readSession() : override;
 
@@ -56,13 +66,7 @@ export function Studio() {
 
   if (view.name === 'editor') {
     return (
-      <Suspense
-        fallback={
-          <p className={notice} role="status">
-            Opening the editor…
-          </p>
-        }
-      >
+      <Suspense fallback={<Loading text="Opening the editor…" />}>
         <ArticleEditor
           key={view.blog?.blog_id ?? 'new'}
           blog={view.blog}
@@ -72,6 +76,7 @@ export function Studio() {
             setView({ name: 'list' });
           }}
           onExpired={expired}
+          onSignOut={() => signOut('You have signed out.')}
         />
       </Suspense>
     );

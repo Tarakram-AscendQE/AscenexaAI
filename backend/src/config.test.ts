@@ -47,8 +47,8 @@ describe('database settings', () => {
   });
 });
 
-it('ships a schema of exactly the two blog tables, each created only if missing', async () => {
+it('ships a schema of exactly the three blog tables, each created only if missing', async () => {
   const statements = await schemaStatements();
-  expect(statements).toHaveLength(2);
-  expect(statements.map((s) => /CREATE TABLE IF NOT EXISTS (\w+)/.exec(s)?.[1])).toEqual(['admin_users', 'blogs']);
+  expect(statements).toHaveLength(3);
+  expect(statements.map((s) => /CREATE TABLE IF NOT EXISTS (\w+)/.exec(s)?.[1])).toEqual(['admin_users', 'blogs', 'blog_images']);
 });

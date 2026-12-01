@@ -1,6 +1,6 @@
 # Deploying to GoDaddy (Node.js app hosting)
 
-The site runs as **one Node.js app**, deployed from GitHub: the server serves the pre-rendered website and the blog API from the same address. The blog uses the **MySQL database the platform creates for the app**; the app creates its two tables in it by itself.
+The site runs as **one Node.js app**, deployed from GitHub: the server serves the pre-rendered website and the blog API from the same address. The blog uses the **MySQL database the platform creates for the app**: articles, studio accounts and uploaded images are all stored there, and the app creates its three tables by itself.
 
 ## 1. Build and start: nothing to set
 
@@ -27,15 +27,14 @@ If the platform shows the database details but did not add them as variables, ad
 
 Then add:
 
-| Variable                | Value                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| `NODE_ENV`              | `production`                                                                                |
-| `TRUST_PROXY`           | `1`                                                                                         |
+| Variable                | Value                                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`              | `production`                                                                                                   |
+| `TRUST_PROXY`           | `1`                                                                                                            |
 | `JWT_SECRET`            | A long random string. Generate one: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
-| `STUDIO_ADMIN_USERNAME` | The first studio login, e.g. `nag@yourdomain.com`                                           |
-| `STUDIO_ADMIN_PASSWORD` | Its password, at least 12 characters                                                        |
-| `VITE_SITE_URL`         | `https://www.yourdomain.com` (used at build time for canonical links and the sitemap)       |
-| `UPLOAD_DIR`            | Only if the platform offers a persistent disk: a folder on it (see step 5)                  |
+| `STUDIO_ADMIN_USERNAME` | The first studio login, e.g. `nag@yourdomain.com`                                                              |
+| `STUDIO_ADMIN_PASSWORD` | Its password, at least 12 characters                                                                           |
+| `VITE_SITE_URL`         | `https://www.yourdomain.com` (used at build time for canonical links and the sitemap)                          |
 
 `PORT` is set by the platform; leave it alone. Values are never committed to git: `backend/.env` is for your computer only.
 
@@ -44,8 +43,8 @@ Then add:
 Pull `main` again and publish (step 1). The log should show, in order:
 
 ```
-[api] Listening on port … (store: mysql, images: local, site: …/frontend/dist).
-[db] Tables checked (2 statements, existing data untouched).
+[api] Listening on port … (store: mysql, images: database, site: …/frontend/dist).
+[db] Tables checked (3 statements, existing data untouched).
 [db] Studio account "nag@yourdomain.com" is ready.
 ```
 
@@ -55,26 +54,29 @@ What happened in the database:
 
 - **`admin_users`** was created and holds the studio account from `STUDIO_ADMIN_USERNAME` / `STUDIO_ADMIN_PASSWORD` (password stored as a bcrypt hash).
 - **`blogs`** was created, empty. It is the blog management system's table: everything published in the studio is a row here, with `author_id` pointing to `admin_users.user_id`.
+- **`blog_images`** was created, empty. Every image uploaded in the studio (covers and pictures in the text) is a row here, served at `/uploads/blogs/<filename>`. Deleting an article deletes its images.
 
 Both statements are `CREATE TABLE IF NOT EXISTS`: every later start checks them and never changes existing tables or rows. To stop the check, set `DB_AUTO_MIGRATE=false`.
 
 ## 4. Check it
 
-| Open                    | Expect                                                    |
-| ----------------------- | --------------------------------------------------------- |
-| `/`                     | The home page                                             |
-| `/api/health`           | `"database":"configured"`                                 |
-| `/blogs`                | "The first articles are on their way" (no posts yet)      |
-| `/blogs/login`          | The studio sign-in: sign in with the account from step 2  |
+| Open           | Expect                                                   |
+| -------------- | -------------------------------------------------------- |
+| `/`            | The home page                                            |
+| `/api/health`  | `"database":"configured"`                                |
+| `/blogs`       | "The first articles are on their way" (no posts yet)     |
+| `/blogs/login` | The studio sign-in: sign in with the account from step 2 |
 
 Write and publish an article: it appears on `/blogs` at once.
 
-## 5. Article images: make them persistent
+## 5. Article images
 
-Uploaded images are saved to `UPLOAD_DIR` (default: `uploads/blogs` inside the app). On container-style hosting that folder is **wiped on every redeploy**, so images would disappear while the articles remain. Choose one:
+Uploaded images are stored **in the MySQL database** (table `blog_images`), like the articles. GoDaddy rebuilds the app's disk on every deployment, and preview and live are separate apps, so images saved as files would disappear; in the database they survive redeploys and restarts. Nothing to set up.
 
-- **Persistent disk/volume**, if the platform offers one: mount it and set `UPLOAD_DIR` to a folder on it.
-- **Object storage** (Cloudflare R2 or AWS S3): set `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` and `STORAGE_PUBLIC_URL`, and add the public URL's host to `img-src` in `frontend/scripts/security-headers.ts` (and the two files listed there), then redeploy.
+- Images are limited to 15 MB each (`UPLOAD_MAX_MB`). The database's `max_allowed_packet` must be larger than that; MySQL 8's default (64 MB) is.
+- Images uploaded before this change were saved as files and are gone: open those articles with **Edit article**, upload the cover or picture again and **Update**.
+- Replacing a cover keeps the old image row; only deleting the article removes its images.
+- **Object storage instead** (Cloudflare R2 or AWS S3), for many or large images: set `STORAGE_ENDPOINT`, `STORAGE_REGION`, `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY_ID`, `STORAGE_SECRET_ACCESS_KEY` and `STORAGE_PUBLIC_URL`, and add the public URL's host to `img-src` in `frontend/scripts/security-headers.ts` (and the two files listed there), then redeploy. New uploads then go to the bucket.
 
 ## Studio accounts
 
@@ -85,16 +87,16 @@ Uploaded images are saved to `UPLOAD_DIR` (default: `uploads/blogs` inside the a
 
 ## Moving articles from the previous site
 
-The previous AscendQE blog used the same `blogs` columns. Export that table's data (SQL, data only) from the old database and run it against the new one; copy the old `uploads/blogs` images to wherever images now live (step 5). Articles whose `author_id` has no matching account show "AscenexaAI" as the author.
+The previous AscendQE blog used the same `blogs` columns. Export that table's data (SQL, data only) from the old database and run it against the new one; the old `uploads/blogs` image files are not imported: upload those images again in the studio (step 5). Articles whose `author_id` has no matching account show "AscenexaAI" as the author.
 
 ## Troubleshooting
 
-| Log message                                              | Fix                                                                                     |
-| -------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `JWT_SECRET must be set in production`                   | Add `JWT_SECRET` (step 2).                                                              |
-| `No database configured`                                 | The platform's database variables are not visible to the app: add `DATABASE_URL`.     |
-| `Database not ready (Access denied …)`                    | Wrong user or password, or special characters not URL-encoded in `DATABASE_URL`.       |
-| `Database not ready (… ECONNREFUSED / ETIMEDOUT)`         | Wrong host or port, or TLS required (`DB_SSL=true`).                                    |
-| `DATABASE_URL must be a MySQL URL`                       | The variable points at another database type.                                           |
-| `Could not read package.json`                            | The app's root folder is not the repository root.                                       |
-| `ENOENT … watch '/app/backend/.env'` or `> ascenexaai@2.0.0 dev` | The platform is running an old copy of the code: pull `main` again and publish.  |
+| Log message                                                      | Fix                                                                               |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `JWT_SECRET must be set in production`                           | Add `JWT_SECRET` (step 2).                                                        |
+| `No database configured`                                         | The platform's database variables are not visible to the app: add `DATABASE_URL`. |
+| `Database not ready (Access denied …)`                           | Wrong user or password, or special characters not URL-encoded in `DATABASE_URL`.  |
+| `Database not ready (… ECONNREFUSED / ETIMEDOUT)`                | Wrong host or port, or TLS required (`DB_SSL=true`).                              |
+| `DATABASE_URL must be a MySQL URL`                               | The variable points at another database type.                                     |
+| `Could not read package.json`                                    | The app's root folder is not the repository root.                                 |
+| `ENOENT … watch '/app/backend/.env'` or `> ascenexaai@2.0.0 dev` | The platform is running an old copy of the code: pull `main` again and publish.   |

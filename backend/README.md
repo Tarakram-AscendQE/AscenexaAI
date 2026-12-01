@@ -12,7 +12,7 @@ It is served under `/api/` on the same origin as the site: the frontend's nginx 
 | `GET /api/blogs/:idOrSlug`    | public    | One article by slug or numeric id.                                                                     |
 | `POST /api/blogs`             | signed in | Create. Body: `title`, `content` (TipTap JSON), `excerpt`, `cover_image_url`, `topic`, `type`, `tags`. |
 | `PUT /api/blogs/:id`          | signed in | Update. Fields left out stay as they are.                                                              |
-| `DELETE /api/blogs/:id`       | signed in | Delete, and remove its uploaded images from local disk.                                                |
+| `DELETE /api/blogs/:id`       | signed in | Delete, and remove its uploaded images (database or local disk).                                       |
 | `POST /api/upload`            | signed in | Upload an image (multipart, field `image`). Returns its `url`.                                         |
 | `POST /api/upload/base64`     | signed in | Upload an image as a data URL (`base64Data`).                                                          |
 | `POST /api/auth/login`        | public    | `{ username, password }` → `{ session: { id, username, displayName, token } }`.                        |
@@ -50,7 +50,7 @@ The schema is the one the previous site used, unchanged, so an existing blog dat
 
 ## Images
 
-By default uploads are written to `UPLOAD_DIR` and served by the API at `/uploads/blogs/…`. In Docker that directory is the `blog-uploads` volume. Set the five `STORAGE_*` variables to send them to S3-compatible storage (Cloudflare R2, AWS S3) instead, and add that public host to `img-src` in `frontend/scripts/security-headers.ts`.
+With MySQL, uploads are stored in the database (table `blog_images`) and served by the API at `/uploads/blogs/…`, so they survive redeploys. With `BLOG_STORE=memory` (development) they are written to `UPLOAD_DIR` instead; files already there are still served in MySQL mode. Set the five `STORAGE_*` variables to send them to S3-compatible storage (Cloudflare R2, AWS S3) instead, and add that public host to `img-src` in `frontend/scripts/security-headers.ts`.
 
 Uploads are identified by their content, not their name: PNG, JPEG, WebP and GIF only, 15 MB by default. SVG is refused because it can carry script.
 
@@ -71,7 +71,7 @@ src/
 ├── config.ts          Environment variables, validated
 ├── auth/auth.ts       Sign-in, JWT, auth guard, rate limit
 ├── blogs/             Routes, content validation and parsing, repositories (MySQL and memory)
-├── uploads/           Upload routes, local or S3-compatible storage
+├── uploads/           Upload routes; database, local disk or S3-compatible storage
 ├── http/errors.ts     Error responses
 ├── db/pool.ts         MySQL pool (lazy)
 └── scripts/           db:migrate, admin:create

@@ -23,7 +23,6 @@ import { createPool } from './db/pool.ts';
 import { createImageStore } from './uploads/storage.ts';
 
 const config = loadConfig();
-const images = createImageStore(config);
 let deps;
 
 /** Creates missing tables and the studio account; retries while the database is unreachable. */
@@ -50,9 +49,11 @@ if (config.store === 'memory') {
   if (username && password) await repos.users.upsert(username.toLowerCase(), await bcrypt.hash(password, 10));
   console.warn('[api] BLOG_STORE=memory: articles are kept in memory and lost on restart. Development only.');
   if (!username || !password) console.warn('[api] Set STUDIO_DEV_USERNAME and STUDIO_DEV_PASSWORD to sign in to the studio.');
-  deps = { config, images, ...repos };
+  deps = { config, images: createImageStore(config), ...repos };
 } else {
   const pool = createPool(config);
+  // With MySQL, uploaded images are rows in the database too (unless object storage is set up).
+  const images = createImageStore(config, pool);
   if (pool) void prepareDatabase(pool, config);
   else console.warn('[api] No database configured (DATABASE_URL, or DB_HOST and DB_USER). Blog routes answer 503 until it is.');
   deps = { config, images, blogs: pool ? mysqlBlogRepository(pool) : null, users: pool ? mysqlUserRepository(pool) : null };
@@ -63,7 +64,7 @@ const builtSite = fileURLToPath(new URL('../../frontend/dist', import.meta.url))
 const siteDir = config.siteDir ? path.resolve(config.siteDir) : existsSync(path.join(builtSite, 'index.html')) ? builtSite : null;
 
 const server = createApp({ ...deps, siteDir }).listen(config.port, () => {
-  console.log(`[api] Listening on port ${config.port} (store: ${config.store}, images: ${images.kind}${siteDir ? `, site: ${siteDir}` : ''}).`);
+  console.log(`[api] Listening on port ${config.port} (store: ${config.store}, images: ${deps.images.kind}${siteDir ? `, site: ${siteDir}` : ''}).`);
 });
 
 const stop = () => server.close(() => process.exit(0));

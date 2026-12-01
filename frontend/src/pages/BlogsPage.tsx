@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Page } from '@/components/layout/Page';
+import { paginate } from '@/components/shared/paginate';
+import { Pagination } from '@/components/shared/Pagination';
 import { Band } from '@/components/ui/Band';
 import { buttons } from '@/components/ui/classes';
 import { DEFAULT_CLOSING } from '@/components/ui/closing';
@@ -7,12 +9,10 @@ import { ClosingBand, PageHead } from '@/components/ui/PageHead';
 import { blogApi } from '@/features/blog/api';
 import { BlogCard } from '@/features/blog/BlogCard';
 import { plainText } from '@/features/blog/format';
-import { Pagination } from '@/features/blog/Pagination';
 import type { Blog } from '@/features/blog/types';
 import { chip, errorNotice, input, notice } from '@/features/blog/ui';
 import { useLoad } from '@/features/blog/useLoad';
 
-const PER_PAGE = 9;
 const NONE: Blog[] = [];
 
 /** The public blog: every published article, newest first, with a topic filter and search. */
@@ -32,9 +32,7 @@ export default function BlogsPage() {
         (!q || [b.title, b.excerpt, b.topic, b.type, ...b.tags].some((v) => v.toLowerCase().includes(q)) || plainText(b.content).toLowerCase().includes(q)),
     );
   }, [blogs, topic, search]);
-  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const current = Math.min(page, pages);
-  const visible = shown.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const { visible, current, pages } = paginate(shown, page);
 
   const pickTopic = (t: string) => {
     setTopic(t);
@@ -71,8 +69,9 @@ export default function BlogsPage() {
             <label className="flex w-full max-w-[340px] flex-col gap-2.5 text-[15px] font-bold text-navy">
               Search articles
               <input
-                className={input}
+                className={`${input} placeholder:text-slate`}
                 type="search"
+                placeholder="Search by title, topic or keyword"
                 value={search}
                 maxLength={120}
                 onChange={(e) => {

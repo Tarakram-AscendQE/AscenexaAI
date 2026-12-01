@@ -10,7 +10,7 @@ const NAV = [
   { to: '/ai-dlc', label: 'AI-DLC' },
   { to: '/services', label: 'Services' },
   { to: '/decision-grade', label: 'Decision Grade' },
-  { to: '/blogs', label: 'Blogs' },
+  { to: '/blogs', label: 'Blog' },
   { to: '/about', label: 'About' },
 ] as const;
 

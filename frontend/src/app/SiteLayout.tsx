@@ -6,7 +6,8 @@ import { applyHead } from './head';
 import { routeFor } from './routes';
 
 /**
- * Shared frame for every page: skip link, header, footer. On client-side navigation it updates the
+ * Shared frame for every page: skip link, header, footer. The blog studio is a work tool with its own
+ * slim bar, so it has neither the site header nor the footer. On client-side navigation it updates the
  * document head, scrolls to the top (or to the #anchor) and moves focus to the new page's <main>.
  */
 export function SiteLayout() {
@@ -36,11 +37,11 @@ export function SiteLayout() {
       <a className="absolute -top-15 left-3 z-50 rounded-sm bg-lime px-3.5 py-2.5 font-bold text-navy no-underline focus:top-3 print:hidden!" href="#main">
         Skip to content
       </a>
-      <SiteHeader sticky={route.id !== 'decision-grade'} />
+      {route.id !== 'studio' && <SiteHeader sticky={route.id !== 'decision-grade'} />}
       <Suspense fallback={<main id="main" tabIndex={-1} />}>
         <Outlet />
       </Suspense>
-      <SiteFooter />
+      {route.id !== 'studio' && <SiteFooter />}
     </>
   );
 }

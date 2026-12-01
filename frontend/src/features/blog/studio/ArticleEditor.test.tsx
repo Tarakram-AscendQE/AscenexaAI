@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -13,17 +13,18 @@ const PNG = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'cover.png', { 
 function open(blog: ReturnType<typeof makeBlog> | null, readOnly = false) {
   const onDone = vi.fn();
   const onExpired = vi.fn();
+  const onSignOut = vi.fn();
   saveSession({ id: 1, username: 'editor', displayName: 'Editor', token: 'tok' });
   render(
     <MemoryRouter>
-      <ArticleEditor blog={blog} readOnly={readOnly} onDone={onDone} onExpired={onExpired} />
+      <ArticleEditor blog={blog} readOnly={readOnly} onDone={onDone} onExpired={onExpired} onSignOut={onSignOut} />
     </MemoryRouter>,
   );
-  return { onDone, onExpired };
+  return { onDone, onExpired, onSignOut };
 }
 
 describe('article editor', () => {
-  it('checks the title, topic and body before publishing a new article', async () => {
+  it('checks the title and body before publishing a new article; the topic is optional', async () => {
     const user = userEvent.setup();
     const api = fakeApi([]);
     open(null);
@@ -31,9 +32,7 @@ describe('article editor', () => {
     await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Give the article a title.');
     await user.type(screen.getByLabelText('Title'), 'A new article');
-    await user.click(screen.getByRole('button', { name: 'Publish' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Choose a topic.');
-    await user.selectOptions(screen.getByLabelText('Topic'), 'AI-DLC');
+    expect(screen.getByLabelText(/^Topic/)).toHaveValue('');
     await user.click(screen.getByRole('button', { name: 'Publish' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Write something in the article before publishing.');
     expect(api.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
@@ -44,14 +43,14 @@ describe('article editor', () => {
     const api = fakeApi([makeBlog({ blog_id: 4, tags: ['AI-DLC', 'Field note', 'pilots'] })]);
     const { onDone } = open(api.blogs[0]!);
     await screen.findByRole('toolbar', { name: 'Formatting' });
-    expect(screen.getByLabelText(/^Tags/)).toHaveValue('pilots');
+    expect(screen.getByLabelText(/^Topic/)).toHaveValue('AI-DLC');
+    expect(screen.queryByLabelText(/^Tags/)).toBeNull();
 
     await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, PNG);
     expect(await screen.findByRole('img', { name: 'Article cover' })).toHaveAttribute('src', '/uploads/blogs/blog_1_x.png');
     await user.clear(screen.getByLabelText('Title'));
     await user.type(screen.getByLabelText('Title'), 'Renamed');
-    await user.selectOptions(screen.getByLabelText('Type'), 'Case study');
-    await user.type(screen.getByLabelText(/^Tags/), ', agents');
+    await user.selectOptions(screen.getByLabelText(/^Topic/), 'Agentic workflows');
     await user.click(screen.getByRole('button', { name: 'Update' }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalledWith('“Renamed” was updated.'));
@@ -59,11 +58,13 @@ describe('article editor', () => {
     expect(put.url).toBe('/api/blogs/4');
     expect(put.body).toMatchObject({
       title: 'Renamed',
-      type: 'Case study',
-      topic: 'AI-DLC',
-      tags: ['pilots', 'agents'],
+      topic: 'Agentic workflows',
+      excerpt: 'Body of article 4',
       cover_image_url: '/uploads/blogs/blog_1_x.png',
     });
+    // Type and tags are not edited here, so they are not sent: the article keeps its own.
+    expect(put.body).not.toHaveProperty('type');
+    expect(put.body).not.toHaveProperty('tags');
     expect((put.body as { content: { type: string } }).content.type).toBe('doc');
   });
 
@@ -73,7 +74,7 @@ describe('article editor', () => {
     open(makeBlog(), true);
     expect(await screen.findByLabelText('Title')).toHaveAttribute('readonly');
     expect(screen.queryByRole('toolbar')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Edit this article' }));
+    await user.click(screen.getByRole('button', { name: 'Edit article' }));
     expect(screen.getByLabelText('Title')).not.toHaveAttribute('readonly');
     expect(await screen.findByRole('toolbar', { name: 'Formatting' })).toBeInTheDocument();
   });
@@ -87,7 +88,7 @@ describe('article editor', () => {
     expect(onDone).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Keep editing' }));
     await user.click(screen.getByRole('button', { name: 'All articles' }));
-    await user.click(screen.getByRole('button', { name: 'Discard changes and go back' }));
+    await user.click(screen.getByRole('button', { name: 'Discard and go back' }));
     expect(onDone).toHaveBeenCalledWith('');
   });
 
@@ -96,7 +97,7 @@ describe('article editor', () => {
     const api = fakeApi([]);
     open(makeBlog());
     await screen.findByRole('toolbar', { name: 'Formatting' });
-    for (const name of ['Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Quote', 'Code block', 'Divider', 'Undo'])
+    for (const name of ['Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Quote', 'Code block', 'Divider'])
       await user.click(screen.getByRole('button', { name }));
     await user.selectOptions(screen.getByLabelText('Text style'), 'h2');
     await user.selectOptions(screen.getByLabelText('Text style'), 'p');
@@ -126,5 +127,23 @@ describe('article editor', () => {
     sessionStorage.clear();
     await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, PNG);
     await waitFor(() => expect(onExpired).toHaveBeenCalled());
+  });
+
+  it('signs out from the bar', async () => {
+    const user = userEvent.setup();
+    fakeApi([]);
+    const { onSignOut } = open(makeBlog());
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(onSignOut).toHaveBeenCalled();
+  });
+
+  it('takes a cover image dropped on the drop zone', async () => {
+    fakeApi([]);
+    open(null);
+    const zone = await screen.findByRole('button', { name: /Add a cover image/ });
+    const dataTransfer = { files: [PNG] };
+    fireEvent.dragOver(zone, { dataTransfer });
+    fireEvent.drop(zone, { dataTransfer });
+    expect(await screen.findByRole('img', { name: 'Article cover' })).toHaveAttribute('src', '/uploads/blogs/blog_1_x.png');
   });
 });

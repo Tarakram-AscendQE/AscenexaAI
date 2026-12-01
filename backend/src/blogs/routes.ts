@@ -82,7 +82,7 @@ export function blogRouter(cfg: Config, blogs: BlogRepository | null, images: Im
     const existing = await repo().findById(id);
     if (!existing || !(await repo().remove(id))) throw notFound('That article was not found.');
     let deletedImages = 0;
-    for (const name of uploadedImageNames(existing, cfg.uploads.baseUrl)) if (await images.removeLocal(name)) deletedImages++;
+    for (const name of uploadedImageNames(existing, cfg.uploads.baseUrl)) if (await images.remove(name)) deletedImages++;
     res.json({ success: true, message: `“${existing.title}” was deleted.`, deleted_id: id, deleted_images_count: deletedImages });
   });
 

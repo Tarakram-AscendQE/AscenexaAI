@@ -5,9 +5,9 @@
  * - On a single Node.js app host (`npm run build`, then `npm start`) it serves the built website
  *   from frontend/dist as well, so the site and the API share one origin. SITE_DIR overrides where.
  *
- * With MySQL configured it creates any missing tables and, if STUDIO_ADMIN_USERNAME and
- * STUDIO_ADMIN_PASSWORD are set, the studio account, in the background, retrying until the
- * database answers. The site is served meanwhile.
+ * With MySQL configured it creates any missing tables and the studio accounts set in the
+ * environment (STUDIO_ADMIN_USERNAME / _PASSWORD, STUDIO_ADMIN_2_USERNAME / _PASSWORD, …), in the
+ * background, retrying until the database answers. The site is served meanwhile.
  */
 import './load-env.ts';
 import { existsSync } from 'node:fs';
@@ -25,16 +25,17 @@ import { createImageStore } from './uploads/storage.ts';
 const config = loadConfig();
 let deps;
 
-/** Creates missing tables and the studio account; retries while the database is unreachable. */
+/** Creates missing tables and the studio accounts; retries while the database is unreachable. */
 async function prepareDatabase(pool: Pool, cfg: Config, attempt = 1): Promise<void> {
   try {
     if (cfg.autoMigrate) console.log(`[db] Tables checked (${await applySchema(pool)} statements, existing data untouched).`);
-    const { username, password } = cfg.studioAdmin;
-    if (username && password.length >= 12) {
-      await ensureStudioAdmin(pool, username, password);
-      console.log(`[db] Studio account "${username}" is ready.`);
-    } else if (username) {
-      console.error('[db] STUDIO_ADMIN_PASSWORD must be at least 12 characters. The studio account was not created.');
+    for (const { username, password } of cfg.studioAdmins) {
+      if (password.length >= 12) {
+        await ensureStudioAdmin(pool, username, password);
+        console.log(`[db] Studio account "${username}" is ready.`);
+      } else {
+        console.error(`[db] The password for studio account "${username}" must be at least 12 characters. That account was not created or changed.`);
+      }
     }
   } catch (err) {
     const wait = Math.min(60, 5 * attempt);

@@ -28,8 +28,11 @@ export interface Config {
   db: DbConfig;
   /** Create missing tables (db/schema.sql) when the server starts. */
   autoMigrate: boolean;
-  /** Studio account kept in place at start-up (MySQL): created, or its password reset to this one. */
-  studioAdmin: { username: string; password: string };
+  /**
+   * Studio accounts kept in place at start-up (MySQL): each is created, or its password reset to
+   * this one. STUDIO_ADMIN_USERNAME / _PASSWORD, then STUDIO_ADMIN_2_USERNAME / _PASSWORD, _3_, …
+   */
+  studioAdmins: StudioAccount[];
   jwt: { secret: string; expiresIn: string };
   uploads: { dir: string; baseUrl: string; maxBytes: number };
   storage: StorageConfig;
@@ -37,6 +40,26 @@ export interface Config {
   siteDir: string;
   /** Studio account created at start-up in memory mode (development only). */
   devAdmin: { username: string; password: string };
+}
+
+export interface StudioAccount {
+  username: string;
+  password: string;
+}
+
+/**
+ * The studio accounts set in the environment: STUDIO_ADMIN_USERNAME / STUDIO_ADMIN_PASSWORD, then
+ * any numbered ones (STUDIO_ADMIN_2_USERNAME / STUDIO_ADMIN_2_PASSWORD, …) in number order.
+ * Usernames are lower-cased, as sign-in does.
+ */
+export function studioAccounts(env: NodeJS.ProcessEnv): StudioAccount[] {
+  const numbers = Object.keys(env)
+    .map((k) => /^STUDIO_ADMIN_(\d+)_USERNAME$/.exec(k)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .sort((a, b) => Number(a) - Number(b));
+  return ['STUDIO_ADMIN', ...numbers.map((n) => `STUDIO_ADMIN_${n}`)]
+    .map((prefix) => ({ username: str(env, `${prefix}_USERNAME`).toLowerCase(), password: env[`${prefix}_PASSWORD`] ?? '' }))
+    .filter((a) => a.username);
 }
 
 export interface DbConfig {
@@ -135,7 +158,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     store,
     db: dbSettings(env),
     autoMigrate: env.DB_AUTO_MIGRATE === undefined || yes(env.DB_AUTO_MIGRATE),
-    studioAdmin: { username: str(env, 'STUDIO_ADMIN_USERNAME').toLowerCase(), password: env.STUDIO_ADMIN_PASSWORD ?? '' },
+    studioAdmins: studioAccounts(env),
     jwt: { secret, expiresIn: str(env, 'JWT_EXPIRES_IN', '7d') },
     uploads: {
       dir: path.resolve(str(env, 'UPLOAD_DIR', 'uploads/blogs')),

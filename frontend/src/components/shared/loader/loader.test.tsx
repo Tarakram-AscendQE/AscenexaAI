@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, render, renderHook, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrandLoader } from './BrandLoader';
 import { LoadingBlock, LoadingScreen } from './LoadingScreen';
+import { useMinimumTime, withMinimumTime } from './minimumTime';
 
 describe('brand loader', () => {
   it('is decorative beside text, and a status when it carries its own label', () => {
@@ -42,5 +43,39 @@ describe('brand loader', () => {
     render(<LoadingScreen text="Opening the studio…" />);
     expect(screen.getByRole('status')).toHaveClass('fixed', 'inset-0', 'bg-navy');
     expect(screen.getByRole('status')).toHaveTextContent('Opening the studio…');
+  });
+});
+
+describe('minimum display time', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }));
+  afterEach(() => vi.useRealTimers());
+
+  it('holds a fast result until the minimum has passed', async () => {
+    let value = '';
+    void withMinimumTime(Promise.resolve('data'), performance.now(), 1600).then((v) => (value = v));
+    await vi.advanceTimersByTimeAsync(1599);
+    expect(value).toBe('');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(value).toBe('data');
+  });
+
+  it('holds a failure too, and adds nothing once the minimum has passed', async () => {
+    let error: unknown = null;
+    void withMinimumTime(Promise.reject(new Error('offline')), performance.now(), 1600).catch((e: unknown) => (error = e));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(error).toBeNull();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(error).toEqual(new Error('offline'));
+
+    const work = Promise.resolve(1);
+    expect(withMinimumTime(work, performance.now() - 2000, 1600)).toBe(work);
+  });
+
+  it('reports when the minimum has passed since a moment', async () => {
+    const { result } = renderHook(() => useMinimumTime(performance.now(), 1600));
+    expect(result.current).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(1600));
+    expect(result.current).toBe(true);
+    expect(renderHook(() => useMinimumTime(0, 0)).result.current).toBe(true);
   });
 });

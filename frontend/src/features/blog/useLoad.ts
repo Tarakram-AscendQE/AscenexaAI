@@ -1,10 +1,13 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import { withMinimumTime } from '@/components/shared/loader/minimumTime';
 
 export type Loaded<T> = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; data: T };
 
 /**
  * Loads data for a key (an article slug, say) and reloads when the key changes or on retry().
  * The state is derived from which key a result belongs to, so a new key shows "loading" at once.
+ * A load is never shorter than the loader's minimum display time (LOADER_MIN_MS), so the loader
+ * always finishes drawing the mark instead of flashing.
  */
 export function useLoad<T>(key: string, load: () => Promise<T>) {
   const [attempt, setAttempt] = useState(0);
@@ -14,7 +17,7 @@ export function useLoad<T>(key: string, load: () => Promise<T>) {
 
   useEffect(() => {
     let live = true;
-    run().then(
+    withMinimumTime(run()).then(
       (data) => live && setResult({ id, value: { state: 'ready', data } }),
       (e: unknown) => live && setResult({ id, value: { state: 'error', message: e instanceof Error ? e.message : 'Something went wrong.' } }),
     );

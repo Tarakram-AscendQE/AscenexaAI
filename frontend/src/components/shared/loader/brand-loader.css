@@ -82,13 +82,11 @@
   }
 }
 
-/* LoadingScreen and LoadingBlock (LoadingScreen.tsx) appear only when loading takes a moment, so a
-   fast load shows no flash of loader at all. */
-.brand-loading-screen {
-  animation: brand-loading-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
-}
+/* LoadingScreen and LoadingBlock (LoadingScreen.tsx) fade in at once: they stay up for at least
+   one full draw of the mark (LOADER_MIN_MS in minimumTime.ts). */
+.brand-loading-screen,
 .brand-loading-block {
-  animation: brand-loading-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+  animation: brand-loading-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes brand-loading-in {
   from {

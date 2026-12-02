@@ -3,10 +3,11 @@
  * not linked from the site and is kept out of search results. Every change is checked by the API.
  */
 import { lazy, Suspense, useState } from 'react';
+import { LoadingBlock, LoadingScreen } from '@/components/shared/loader/LoadingScreen';
+import { useMinimumTime } from '@/components/shared/loader/minimumTime';
 import { useHydrated } from '@/lib/useHydrated';
 import { clearSession, readSession, saveSession } from '../session';
 import type { Blog, StudioSession } from '../types';
-import { notice } from '../ui';
 import { studioBody } from './bar';
 import { StudioBar } from './StudioBar';
 import { StudioDashboard } from './StudioDashboard';
@@ -15,17 +16,16 @@ import { StudioLogin } from './StudioLogin';
 // The rich-text editor is the heaviest part of the studio; load it when it is first opened.
 const ArticleEditor = lazy(() => import('./ArticleEditor'));
 
-type View = { name: 'list' } | { name: 'editor'; blog: Blog | null; readOnly: boolean };
+/** openedAt: when the editor was asked for (performance.now()), so its loader can hold from then. */
+type View = { name: 'list' } | { name: 'editor'; blog: Blog | null; readOnly: boolean; openedAt: number };
 
-/** A bar and a status line, while something loads. */
+/** The studio bar and the loader, while a part of the studio loads. */
 function Loading({ text }: { text: string }) {
   return (
     <>
       <StudioBar />
       <div className={studioBody}>
-        <p className={notice} role="status">
-          {text}
-        </p>
+        <LoadingBlock text={text} />
       </div>
     </>
   );
@@ -37,8 +37,10 @@ export function Studio() {
   const [override, setOverride] = useState<StudioSession | null | undefined>(undefined);
   const [view, setView] = useState<View>({ name: 'list' });
   const [flash, setFlash] = useState('');
+  // The opening screen shows from the moment the page starts loading (0) for at least one full draw.
+  const opened = useMinimumTime(0);
 
-  if (!hydrated) return <Loading text="Opening the studio…" />;
+  if (!hydrated || !opened) return <LoadingScreen text="Opening the studio…" />;
 
   const session = override === undefined ? readSession() : override;
 
@@ -71,6 +73,7 @@ export function Studio() {
           key={view.blog?.blog_id ?? 'new'}
           blog={view.blog}
           readOnly={view.readOnly}
+          openedAt={view.openedAt}
           onDone={(message) => {
             setFlash(message);
             setView({ name: 'list' });
@@ -88,11 +91,11 @@ export function Studio() {
       flash={flash}
       onWrite={() => {
         setFlash('');
-        setView({ name: 'editor', blog: null, readOnly: false });
+        setView({ name: 'editor', blog: null, readOnly: false, openedAt: performance.now() });
       }}
       onOpen={(blog, readOnly) => {
         setFlash('');
-        setView({ name: 'editor', blog, readOnly });
+        setView({ name: 'editor', blog, readOnly, openedAt: performance.now() });
       }}
       onSignOut={() => signOut('You have signed out.')}
       onExpired={expired}

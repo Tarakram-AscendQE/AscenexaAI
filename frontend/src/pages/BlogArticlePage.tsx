@@ -10,7 +10,8 @@ import { BlogCard } from '@/features/blog/BlogCard';
 import { clip, formatDate, readingTime, safeImageSrc } from '@/features/blog/format';
 import { RichText } from '@/features/blog/RichText';
 import type { Blog } from '@/features/blog/types';
-import { errorNotice, notice, tag, tagQuiet } from '@/features/blog/ui';
+import { LoadingBlock } from '@/components/shared/loader/LoadingScreen';
+import { errorNotice, tag, tagQuiet } from '@/features/blog/ui';
 import { useLoad } from '@/features/blog/useLoad';
 import { copyText } from '@/lib/clipboard';
 import { site } from '@/config/site';
@@ -54,9 +55,7 @@ export default function BlogArticlePage() {
           {load.state === 'loading' && (
             <>
               <h1 className="sr-only">Article</h1>
-              <p className={notice} role="status">
-                Loading the article…
-              </p>
+              <LoadingBlock text="Loading the article…" />
             </>
           )}
           {load.state === 'missing' && (

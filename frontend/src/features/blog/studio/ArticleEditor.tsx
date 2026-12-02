@@ -8,13 +8,14 @@ import { Placeholder } from '@tiptap/extensions';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode, type SubmitEvent } from 'react';
+import { LoadingBlock } from '@/components/shared/loader/LoadingScreen';
 import { cx } from '@/lib/cx';
 import { ApiError, blogApi } from '../api';
 import { clip, plainText, safeImageSrc } from '../format';
 import { proseBody } from '../RichText';
 import { TOPICS } from '../topics';
 import type { Blog, DocNode } from '../types';
-import { btnSm, errorNotice, field, hint, input, notice } from '../ui';
+import { btnSm, errorNotice, field, hint, input } from '../ui';
 import { ArrowLeftIcon, BoldIcon, CodeIcon, DividerIcon, ImagePlusIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, QuoteIcon } from './icons';
 import { barButton, barLink, studioBody } from './bar';
 import { StudioBar } from './StudioBar';
@@ -334,13 +335,7 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
                 readOnly={readOnly}
                 onChange={(e) => change(setTitle)(e.target.value)}
               />
-              {editor ? (
-                <EditorContent editor={editor} />
-              ) : (
-                <p className={notice} role="status">
-                  Loading the editor…
-                </p>
-              )}
+              {editor ? <EditorContent editor={editor} /> : <LoadingBlock text="Loading the editor…" />}
             </div>
           </div>
         </div>

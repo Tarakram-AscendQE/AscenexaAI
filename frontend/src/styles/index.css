@@ -8,6 +8,9 @@
  * the tokens, the navy/light theme switch, element defaults and a few typography roles.
  */
 @import 'tailwindcss';
+/* The brand loader's animation, here rather than imported by the component so pre-rendered pages
+   have it before any JavaScript runs (the studio opens on the loading screen). */
+@import '../components/shared/loader/brand-loader.css';
 
 /* html.js is set by public/boot.js before first paint; html.no-js means JavaScript is off. */
 @custom-variant js (&:where(.js *));

@@ -80,7 +80,8 @@ Uploaded images are stored **in the MySQL database** (table `blog_images`), like
 
 ## Studio accounts
 
-- **Change the first account's password:** change `STUDIO_ADMIN_PASSWORD` and restart. The account is reset to it on every start, and switched back on if it was switched off.
+- **Change an account's password:** change its `STUDIO_ADMIN_…_PASSWORD` and restart. Each account set in the environment is reset to its password on every start, and switched back on if it was switched off.
+- **More accounts, without a database console:** add `STUDIO_ADMIN_2_USERNAME` and `STUDIO_ADMIN_2_PASSWORD` (12+ characters) in the app's environment variables, then `STUDIO_ADMIN_3_…` and so on, and redeploy. The log shows `[db] Studio account "<username>" is ready.` for each. Usernames are stored in lower case; sign-in ignores case.
 - **More accounts**, from your computer: `npm run admin:sql -w backend -- name@yourdomain.com` asks for a password and prints one SQL statement with its bcrypt hash. Run it in the platform's database console (or any MySQL client connected to the database).
 - **Or**, with a terminal on the platform: `npm run admin:create -w backend -- name@yourdomain.com`.
 - **Switch an account off:** `UPDATE admin_users SET is_active = 0 WHERE username = 'name@yourdomain.com';`

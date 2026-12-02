@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dbSettings, loadConfig } from './config.ts';
+import { dbSettings, loadConfig, studioAccounts } from './config.ts';
 import { schemaStatements } from './db/migrate.ts';
 
 describe('database settings', () => {
@@ -37,13 +37,32 @@ describe('database settings', () => {
     expect(() => dbSettings({ DB_PORT: 'abc' })).toThrow(/port/);
   });
 
-  it('creates tables on start-up unless switched off, and reads the studio account', () => {
+  it('creates tables on start-up unless switched off, and reads the studio accounts', () => {
     expect(loadConfig({}).autoMigrate).toBe(true);
     expect(loadConfig({ DB_AUTO_MIGRATE: 'false' }).autoMigrate).toBe(false);
-    expect(loadConfig({ STUDIO_ADMIN_USERNAME: ' Nag@Example.com ', STUDIO_ADMIN_PASSWORD: 'x' }).studioAdmin).toEqual({
-      username: 'nag@example.com',
-      password: 'x',
-    });
+    expect(loadConfig({}).studioAdmins).toEqual([]);
+    expect(loadConfig({ STUDIO_ADMIN_USERNAME: ' Nag@Example.com ', STUDIO_ADMIN_PASSWORD: 'x' }).studioAdmins).toEqual([
+      { username: 'nag@example.com', password: 'x' },
+    ]);
+  });
+
+  it('reads numbered extra studio accounts in number order', () => {
+    const env = {
+      STUDIO_ADMIN_10_USERNAME: 'ten',
+      STUDIO_ADMIN_10_PASSWORD: 'p10',
+      STUDIO_ADMIN_USERNAME: 'first',
+      STUDIO_ADMIN_PASSWORD: 'p1',
+      STUDIO_ADMIN_2_USERNAME: ' Admin ',
+      STUDIO_ADMIN_2_PASSWORD: ' #kept as typed ',
+      STUDIO_ADMIN_3_USERNAME: '',
+      STUDIO_ADMIN_3_PASSWORD: 'no name, skipped',
+    };
+    expect(studioAccounts(env)).toEqual([
+      { username: 'first', password: 'p1' },
+      { username: 'admin', password: ' #kept as typed ' },
+      { username: 'ten', password: 'p10' },
+    ]);
+    expect(studioAccounts({ STUDIO_ADMIN_2_USERNAME: 'admin' })).toEqual([{ username: 'admin', password: '' }]);
   });
 });
 

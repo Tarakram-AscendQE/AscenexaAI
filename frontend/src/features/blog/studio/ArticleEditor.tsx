@@ -9,6 +9,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useRef, useState, type DragEvent, type ReactNode, type SubmitEvent } from 'react';
 import { LoadingBlock } from '@/components/shared/loader/LoadingScreen';
+import { useMinimumTime } from '@/components/shared/loader/minimumTime';
 import { cx } from '@/lib/cx';
 import { ApiError, blogApi } from '../api';
 import { clip, plainText, safeImageSrc } from '../format';
@@ -23,6 +24,8 @@ import { StudioBar } from './StudioBar';
 interface EditorProps {
   blog: Blog | null;
   readOnly: boolean;
+  /** When the editor was asked for (performance.now()): its loader shows for at least one full draw from then. */
+  openedAt?: number;
   /** Back to the list, with a message to show there (empty when nothing changed). */
   onDone: (message: string) => void;
   onExpired: () => void;
@@ -51,7 +54,7 @@ function isImage(file: File): string | null {
 /** A new article: one empty paragraph, so the cursor and the placeholder have a line to sit on. */
 const blankDoc: DocNode = { type: 'doc', content: [{ type: 'paragraph' }] };
 
-export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, onExpired, onSignOut }: EditorProps) {
+export default function ArticleEditor({ blog, readOnly: startReadOnly, openedAt = 0, onDone, onExpired, onSignOut }: EditorProps) {
   const [readOnly, setReadOnly] = useState(startReadOnly);
   const [title, setTitle] = useState(blog?.title ?? '');
   const [cover, setCover] = useState<string | null>(blog?.cover_image_url ?? null);
@@ -87,6 +90,9 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
     editorProps: { attributes: { class: editorClass, 'aria-label': 'Article body', 'aria-multiline': 'true' } },
     onUpdate: () => setDirty(true),
   });
+  // The body and toolbar appear once the editor exists and its loader has shown long enough.
+  const settled = useMinimumTime(openedAt);
+  const ready = settled ? editor : null;
 
   // Switching between read-only and editing is not a change to the article (no update event).
   useEffect(() => {
@@ -265,7 +271,7 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
           </aside>
 
           <div className="flex min-w-0 flex-col gap-7">
-            {editor && !readOnly && <Toolbar editor={editor} onLink={() => setDialog('link')} onImage={() => setDialog('image')} />}
+            {ready && !readOnly && <Toolbar editor={ready} onLink={() => setDialog('link')} onImage={() => setDialog('image')} />}
 
             {/* Cover image: click or drop. */}
             <input
@@ -335,7 +341,7 @@ export default function ArticleEditor({ blog, readOnly: startReadOnly, onDone, o
                 readOnly={readOnly}
                 onChange={(e) => change(setTitle)(e.target.value)}
               />
-              {editor ? <EditorContent editor={editor} /> : <LoadingBlock text="Loading the editor…" />}
+              {ready ? <EditorContent editor={ready} /> : <LoadingBlock text="Loading the editor…" />}
             </div>
           </div>
         </div>

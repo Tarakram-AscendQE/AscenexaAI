@@ -1,0 +1,112 @@
+/* BrandLoader: the AscenexaAI open-A drawing itself (see BrandLoader.tsx). Each stroke uses
+   pathLength=100, so a dash of 100 is exactly one full stroke. */
+
+.brand-loader {
+  display: inline-flex;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
+.brand-loader__track {
+  opacity: 0.16;
+}
+
+.brand-loader__rise,
+.brand-loader__leg {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  /* Longhands: a shorthand without a name is compiled to `animation: none` by the CSS minifier. */
+  animation-duration: 2.6s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+  animation-iteration-count: infinite;
+}
+.brand-loader__rise {
+  animation-name: brand-loader-rise;
+}
+.brand-loader__leg {
+  animation-name: brand-loader-leg;
+}
+
+/* One pen, as the symbol reads: up the white stroke to the apex, then the lime leg down to the
+   baseline. Both hold, then wipe off in the same order.
+
+   Each stroke's share of the 0-58% draw is in proportion to its length (68 and 37 units with the
+   run-on), the rise eases in but ends at full speed and the leg starts at that same speed, then
+   eases out, so the pen does not stall between them. */
+@keyframes brand-loader-rise {
+  0% {
+    stroke-dashoffset: 100;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.75, 0.75);
+  }
+  37.7% {
+    stroke-dashoffset: 0;
+  }
+  70% {
+    stroke-dashoffset: 0;
+  }
+  84%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes brand-loader-leg {
+  0%,
+  37.7% {
+    stroke-dashoffset: 100;
+    animation-timing-function: cubic-bezier(0.25, 0.25, 0.6, 1);
+  }
+  58% {
+    stroke-dashoffset: 0;
+  }
+  80% {
+    stroke-dashoffset: 0;
+  }
+  94%,
+  100% {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* Larger loaders on navy: a soft lime glow that peaks while the mark is whole. */
+.brand-loader--glow svg {
+  animation: brand-loader-glow 2.6s ease-in-out infinite;
+}
+@keyframes brand-loader-glow {
+  0%,
+  52%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  66% {
+    filter: drop-shadow(0 3px 12px rgb(194 238 146 / 0.42));
+  }
+}
+
+/* LoadingScreen and LoadingBlock (LoadingScreen.tsx) appear only when loading takes a moment, so a
+   fast load shows no flash of loader at all. */
+.brand-loading-screen {
+  animation: brand-loading-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.25s both;
+}
+.brand-loading-block {
+  animation: brand-loading-in 0.32s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both;
+}
+@keyframes brand-loading-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: the still mark, shown at once. */
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader .brand-loader__rise,
+  .brand-loader .brand-loader__leg,
+  .brand-loader.brand-loader--glow svg,
+  .brand-loading-screen,
+  .brand-loading-block {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+}

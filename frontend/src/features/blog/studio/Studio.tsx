@@ -3,10 +3,10 @@
  * not linked from the site and is kept out of search results. Every change is checked by the API.
  */
 import { lazy, Suspense, useState } from 'react';
+import { LoadingBlock, LoadingScreen } from '@/components/shared/loader/LoadingScreen';
 import { useHydrated } from '@/lib/useHydrated';
 import { clearSession, readSession, saveSession } from '../session';
 import type { Blog, StudioSession } from '../types';
-import { notice } from '../ui';
 import { studioBody } from './bar';
 import { StudioBar } from './StudioBar';
 import { StudioDashboard } from './StudioDashboard';
@@ -17,15 +17,13 @@ const ArticleEditor = lazy(() => import('./ArticleEditor'));
 
 type View = { name: 'list' } | { name: 'editor'; blog: Blog | null; readOnly: boolean };
 
-/** A bar and a status line, while something loads. */
+/** The studio bar and the loader, while a part of the studio loads. */
 function Loading({ text }: { text: string }) {
   return (
     <>
       <StudioBar />
       <div className={studioBody}>
-        <p className={notice} role="status">
-          {text}
-        </p>
+        <LoadingBlock text={text} />
       </div>
     </>
   );
@@ -38,7 +36,7 @@ export function Studio() {
   const [view, setView] = useState<View>({ name: 'list' });
   const [flash, setFlash] = useState('');
 
-  if (!hydrated) return <Loading text="Opening the studio…" />;
+  if (!hydrated) return <LoadingScreen text="Opening the studio…" />;
 
   const session = override === undefined ? readSession() : override;
 

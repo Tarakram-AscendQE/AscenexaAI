@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Page } from '@/components/layout/Page';
+import { LoadingBlock } from '@/components/shared/loader/LoadingScreen';
 import { paginate } from '@/components/shared/paginate';
 import { Pagination } from '@/components/shared/Pagination';
 import { Band } from '@/components/ui/Band';
@@ -84,11 +85,7 @@ export default function BlogsPage() {
         )}
 
         <div aria-live="polite">
-          {load.state === 'loading' && (
-            <p className={notice} role="status">
-              Loading articles…
-            </p>
-          )}
+          {load.state === 'loading' && <LoadingBlock text="Loading articles…" />}
           {load.state === 'error' && (
             <div className={`${errorNotice} flex flex-wrap items-center justify-between gap-4`} role="alert">
               <span>{load.message}</span>

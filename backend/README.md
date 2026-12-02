@@ -38,7 +38,7 @@ Configure MySQL with `DATABASE_URL` (`mysql://user:password@host:3306/name`) or 
 At start-up, in the background and retrying until the database answers, the server:
 
 1. creates the `admin_users` and `blogs` tables ([db/schema.sql](db/schema.sql)) if they are missing (`CREATE TABLE IF NOT EXISTS`: existing tables and rows are never changed; `DB_AUTO_MIGRATE=false` turns this off);
-2. if `STUDIO_ADMIN_USERNAME` and `STUDIO_ADMIN_PASSWORD` (12+ characters) are set, creates that studio account, or resets its password to that value.
+2. for each studio account set in the environment, `STUDIO_ADMIN_USERNAME` / `STUDIO_ADMIN_PASSWORD` and then any numbered ones (`STUDIO_ADMIN_2_USERNAME` / `STUDIO_ADMIN_2_PASSWORD`, `STUDIO_ADMIN_3_…`), creates the account or resets its password to that value. Passwords need 12+ characters; an account with a shorter one is skipped with an error in the log.
 
 More accounts: `npm run admin:create -w backend -- <username>` (with database access), or `npm run admin:sql -w backend -- <username>`, which prints the SQL with the bcrypt hash for a database console. `npm run db:migrate -w backend` creates the tables by hand.
 

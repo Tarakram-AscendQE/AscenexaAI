@@ -52,8 +52,10 @@ export const ROUTES: readonly AppRoute[] = [
     indexable: true,
     Component: HomePage,
     meta: {
-      title: 'AscenexaAI: AI development and engineering',
-      description: 'AI products, business solutions and AI-DLC engineering for GCCs in India, startups and enterprise IT. Build useful AI. Make it dependable.',
+      /*title: 'AscenexaAI: AI development and engineering',
+      description: 'AI products, business solutions and AI-DLC engineering for GCCs in India, startups and enterprise IT. Build useful AI. Make it dependable.',*/
+      title: 'AscenexaAI | AI Development & Engineering for Enterprises',
+      description: 'Build useful AI with AscenexaAI. Explore AI product development, agentic workflows, AI-DLC engineering and enterprise AI solutions for GCCs, startups and enterprises.',
     },
   },
   {

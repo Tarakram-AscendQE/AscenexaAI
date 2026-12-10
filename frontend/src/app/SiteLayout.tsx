@@ -20,17 +20,21 @@ export function SiteLayout() {
   }, [route]);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const target = hash.length > 1 && route.id !== 'decision-grade' ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
-    if (target) target.scrollIntoView();
-    else window.scrollTo(0, 0);
-    document.getElementById('main')?.focus({ preventScroll: true });
-    // Only page changes move scroll and focus; in-page #anchors are left to the browser.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  if (first.current) {
+    first.current = false;
+    return;
+  }
+
+  const target =
+    hash.length > 1 && route.id !== 'decision-grade'
+      ? document.getElementById(decodeURIComponent(hash.slice(1)))
+      : null;
+
+  if (target) target.scrollIntoView();
+  else window.scrollTo(0, 0);
+
+  document.getElementById('main')?.focus({ preventScroll: true });
+}, [pathname, hash]);
 
   return (
     <>

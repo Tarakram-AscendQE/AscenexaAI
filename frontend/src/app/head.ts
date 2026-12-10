@@ -7,9 +7,13 @@ import type { AppRoute } from './routes';
 
 const OG_IMAGE = '/assets/og-image.png';
 
-export function canonicalUrl(route: AppRoute): string | null {
+/*export function canonicalUrl(route: AppRoute): string | null {
   if (!site.siteUrl || !route.indexable) return null;
   return site.siteUrl + (route.path === '/' ? '/' : route.path);
+}*/
+export function canonicalUrl(route: AppRoute): string | null {
+  if (!site.siteUrl || !route.indexable) return null;
+  return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
 }
 
 const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -32,7 +36,12 @@ export function headHtml(route: AppRoute): string {
     `<meta property="og:image:alt" content="${site.name}. Build useful AI. Make it dependable.">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ];
-  if (route.noindex) tags.push('<meta name="robots" content="noindex, nofollow">');
+  {/*if (route.noindex) tags.push('<meta name="robots" content="noindex, nofollow">');*/}
+  if (route.noindex) {
+  tags.push('<meta name="robots" content="noindex, nofollow">');
+} else if (route.indexable) {
+  tags.push('<meta name="robots" content="index, follow">');
+}
   if (canonical) tags.push(`<link rel="canonical" href="${escAttr(canonical)}">`, `<meta property="og:url" content="${escAttr(canonical)}">`);
   if (route.id === 'home') {
     const org: Record<string, string> = {

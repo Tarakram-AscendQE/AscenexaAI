@@ -33,7 +33,7 @@ export function Band({ tone = 'white', id, inner, className, children }: BandPro
 /** The heading row of a band: a large title, with the lead paragraph beside it on wide screens. */
 export function BandHead({ title, lead }: { title: ReactNode; lead: ReactNode }) {
   return (
-    <div className="mb-14 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-end gap-x-16 gap-y-7 max-[860px]:mb-10 max-[860px]:grid-cols-[minmax(0,1fr)]">
+    <div className="mb-14 grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-end gap-x-0 gap-y-7 max-[860px]:mb-10 max-[860px]:grid-cols-[minmax(0,1fr)]">
       <h2 className="text-title">{title}</h2>
       <p className="max-w-[60ch] justify-self-end text-lead max-[860px]:justify-self-start">{lead}</p>
     </div>

@@ -129,9 +129,9 @@ export default function AboutPage() {
         </ul>
       </Band>
       <Band inner="grid grid-cols-[minmax(260px,320px)_minmax(0,1fr)] items-center gap-x-14 gap-y-10 max-[860px]:grid-cols-[minmax(0,1fr)]">
-        <div className="flex min-h-[360px] items-end justify-center overflow-hidden rounded-2xl border border-line bg-[linear-gradient(180deg,#f3f6f7_0%,#eef3ef_100%)] px-4.5 pt-4.5">
+        <div className="flex h-[450px] items-end justify-center overflow-hidden rounded-2xl border border-line bg-[linear-gradient(180deg,#f3f6f7_0%,#eef3ef_100%)] px-4.5 pt-4.5 max-[640px]:h-[380px]">
           <img
-            className="block h-auto w-full max-w-[300px] object-contain"
+            className="block h-full w-auto max-w-none object-contain"
             src={founderPhoto}
             alt="NAG Pusuluri, Founder of AscenexaAI"
             width="1388"

@@ -11,10 +11,16 @@ const OG_IMAGE = '/assets/og-image.png';
   if (!site.siteUrl || !route.indexable) return null;
   return site.siteUrl + (route.path === '/' ? '/' : route.path);
 }*/
+/*export function canonicalUrl(route: AppRoute): string | null {
+  if (!site.siteUrl || !route.indexable) return null;
+  return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
+}*/
 export function canonicalUrl(route: AppRoute): string | null {
+  if (route.meta?.canonical) return route.meta.canonical;   // <-- add this
   if (!site.siteUrl || !route.indexable) return null;
   return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
 }
+
 
 const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 

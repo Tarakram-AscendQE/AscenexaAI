@@ -14,7 +14,7 @@ export const SOCIAL_LINKS: SocialLink[] = [
 ];
 
 export const COMPANY_CONTACT = {
-  email: 'hello@ascenexa.com',
+  email: 'hello@ascenexaai.com',
   phoneHref: 'tel:+917095970067',
   /** The office on Google Maps. */
   mapUrl: 'https://maps.app.goo.gl/mGt8scxaLDiWHsKB6',

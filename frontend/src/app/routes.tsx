@@ -211,3 +211,11 @@ export function routeFor(pathname: string): AppRoute {
       .replace(/(.)\/+$/, '$1') || '/';
   return ROUTES.find((r) => r.path === p) ?? ROUTES.find((r) => r.path.includes(':') && matchPath(r.path, p)) ?? NOT_FOUND;
 }
+
+// routes.tsx — add to PageMeta interface (around line 13-16)
+export interface PageMeta {
+  title: string;
+  description: string;
+  canonical?: string;   // <-- add this
+}
+

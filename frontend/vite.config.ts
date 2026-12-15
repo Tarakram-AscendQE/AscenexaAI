@@ -76,27 +76,38 @@ const devHead: Plugin = {
       }
     });
   },
-  transformIndexHtml(html, ctx) {
-    const rawPath = new URL(ctx.path, 'http://localhost').pathname;
-    const pathname =
-      rawPath === '/index.html' ? '/' : rawPath.replace(/\/+$/, '') || '/';
-    const page = pageMeta[pathname];
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, ctx) {
+      const rawPath = new URL(ctx.path, 'http://localhost').pathname;
+      const pathname =
+        rawPath === '/index.html' ? '/' : rawPath.replace(/\/+$/, '') || '/';
+      const page = pageMeta[pathname];
 
-    if (!page) return html;
+      if (!page) return html;
 
-    const canonical = `https://ascenexaai.com${pathname === '/' ? '/' : `${pathname}/`}`;
-    const tags = [
-      `<title>${page.title.replace(/&/g, '&amp;')}</title>`,
-      `<meta name="description" content="${page.description}">`,
-      '<meta name="robots" content="index, follow">',
-      `<link rel="canonical" href="${canonical}">`,
-      '<meta property="og:site_name" content="AscenexaAI">',
-      `<meta property="og:url" content="${canonical}">`,
-      `<meta property="og:description" content="${page.description}">`,
-      '<meta name="twitter:card" content="summary_large_image">',
-    ];
+      const gtmScripts = html.match(
+        /<script async src="https:\/\/www\.googletagmanager\.com\/gtm\.js\?id=GTM-WDLL75BR"><\/script>\s*<script>\s*window\.dataLayer[\s\S]*?<\/script>/,
+      )?.[0];
+      if (gtmScripts) {
+        html = html.replace(gtmScripts, '');
+        html = html.replace(/<head\b[^>]*>/i, (headTag) => `${headTag}\n    ${gtmScripts}`);
+      }
 
-    return html.replace('<!--app-head-->', tags.join('\n'));
+      const canonical = `https://ascenexaai.com${pathname === '/' ? '/' : `${pathname}/`}`;
+      const tags = [
+        `<title>${page.title.replace(/&/g, '&amp;')}</title>`,
+        `<meta name="description" content="${page.description}">`,
+        '<meta name="robots" content="index, follow">',
+        `<link rel="canonical" href="${canonical}">`,
+        '<meta property="og:site_name" content="AscenexaAI">',
+        `<meta property="og:url" content="${canonical}">`,
+        `<meta property="og:description" content="${page.description}">`,
+        '<meta name="twitter:card" content="summary_large_image">',
+      ];
+
+      return html.replace('<!--app-head-->', tags.join('\n'));
+    },
   },
 };
 

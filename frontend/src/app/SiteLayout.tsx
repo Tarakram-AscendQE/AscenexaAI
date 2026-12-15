@@ -20,6 +20,21 @@ export function SiteLayout() {
     applyHead(route);
   }, [route]);
 
+    useEffect(() => {
+    const base = 'https://ascenexaai.com';
+    const cleanPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') + '/';
+    const href = base + cleanPath;
+
+    let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'canonical';
+      document.head.appendChild(link);
+    }
+    link.href = href;
+  }, [pathname]);
+
+
   useEffect(() => {
   if (first.current) {
     first.current = false;

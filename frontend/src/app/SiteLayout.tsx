@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SiteHeader } from '@/components/layout/SiteHeader';
+import { CookieConsent } from '@/components/layout/CookieConsent';
 import { applyHead } from './head';
 import { routeFor } from './routes';
 
@@ -46,6 +47,7 @@ export function SiteLayout() {
         <Outlet />
       </Suspense>
       {route.id !== 'studio' && <SiteFooter />}
+      {route.id !== 'studio' && <CookieConsent />}
     </>
   );
 }

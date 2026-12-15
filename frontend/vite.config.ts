@@ -50,7 +50,7 @@ const pageMeta: Record<string, { title: string; description: string }> = {
   '/privacy': {
     title: 'Privacy | AscenexaAI',
     description:
-      'This website sets no cookies and loads nothing from third parties. Decision Grade keeps your data in your browser.',
+      'Read the AscenexaAI Cookie Policy and manage your cookie preferences. Decision Grade keeps your data in your browser.',
   },
 };
 

@@ -120,13 +120,13 @@
   color: var(--lead);
 }
 
-  @media (max-width: 450px) {
-    p,
-    li,
-    span {
-      text-align: left;
-    }
+@media (max-width: 450px) {
+  p,
+  li,
+  span {
+    text-align: left;
   }
+}
 
 @layer base {
   /* Light theme by default; theme-navy / theme-light switch it per section. */
@@ -155,8 +155,8 @@
     -webkit-font-smoothing: antialiased;
   }
   p {
-  text-align: justify;
-}
+    text-align: justify;
+  }
   svg {
     max-width: 100%;
   }

@@ -8,7 +8,7 @@ The site is marketing content plus one interactive tool, so it is built as a sta
 
 1. `vite build` builds the browser bundle into `frontend/dist/`.
 2. `vite build --ssr src/entry-server.tsx` builds a Node version of the same app into `dist-ssr/` (temporary).
-3. `scripts/prerender.ts` renders every route in `src/app/routes.tsx` to `dist/<page>.html`, with that page's `<title>`, description and social tags. It also writes `robots.txt`, and `sitemap.xml` when `VITE_SITE_URL` is set.
+3. `scripts/prerender.ts` renders every route in `src/app/routes.tsx` to `dist/<page>.html`, with that page's `<title>`, description and social tags. It also writes `sitemap.xml` and a `robots.txt` that points to it, for the site address in `src/config/site.ts` (`https://ascenexaai.com`, or `VITE_SITE_URL` when set).
 
 In the browser, `src/entry-client.tsx` hydrates the pre-rendered HTML. Later navigation is client-side through React Router. `SiteLayout` updates the `<head>`, scrolls to the top or to the `#anchor`, and moves focus to the new page's `<main>` for screen-reader users.
 
@@ -21,20 +21,20 @@ Details that matter:
 
 ## Routes and URLs
 
-| URL               | Source                         | File written           |
-| ----------------- | ------------------------------ | ---------------------- |
-| `/`               | `pages/HomePage.tsx`           | `index.html`           |
-| `/solutions`      | `pages/SolutionsPage.tsx`      | `solutions.html`       |
-| `/ai-dlc`         | `pages/AiDlcPage.tsx`          | `ai-dlc.html`          |
-| `/services`       | `pages/ServicesPage.tsx`       | `services.html`        |
-| `/decision-grade` | `pages/DecisionGradePage.tsx`  | `decision-grade.html`  |
-| `/blogs`          | `pages/BlogsPage.tsx`          | `blogs.html`           |
-| `/blogs/:slug`    | `pages/BlogArticlePage.tsx`    | `blog-article.html` (one shell for every article) |
-| `/blogs/login`    | `pages/StudioPage.tsx`         | `blogs/login.html` (noindex; `/studio` redirects here) |
-| `/about`          | `pages/AboutPage.tsx`          | `about.html`           |
-| `/contact`        | `pages/ContactPage.tsx`        | `contact.html`         |
-| `/privacy`        | `pages/PrivacyPage.tsx`        | `privacy.html`         |
-| anything else     | `pages/NotFoundPage.tsx`       | `404.html` (status 404) |
+| URL               | Source                        | File written                                           |
+| ----------------- | ----------------------------- | ------------------------------------------------------ |
+| `/`               | `pages/HomePage.tsx`          | `index.html`                                           |
+| `/solutions`      | `pages/SolutionsPage.tsx`     | `solutions.html`                                       |
+| `/ai-dlc`         | `pages/AiDlcPage.tsx`         | `ai-dlc.html`                                          |
+| `/services`       | `pages/ServicesPage.tsx`      | `services.html`                                        |
+| `/decision-grade` | `pages/DecisionGradePage.tsx` | `decision-grade.html`                                  |
+| `/blogs`          | `pages/BlogsPage.tsx`         | `blogs.html`                                           |
+| `/blogs/:slug`    | `pages/BlogArticlePage.tsx`   | `blog-article.html` (one shell for every article)      |
+| `/blogs/login`    | `pages/StudioPage.tsx`        | `blogs/login.html` (noindex; `/studio` redirects here) |
+| `/about`          | `pages/AboutPage.tsx`         | `about.html`                                           |
+| `/contact`        | `pages/ContactPage.tsx`       | `contact.html`                                         |
+| `/privacy`        | `pages/PrivacyPage.tsx`       | `privacy.html`                                         |
+| anything else     | `pages/NotFoundPage.tsx`      | `404.html` (status 404)                                |
 
 v1 addresses such as `/solutions.html` redirect permanently to `/solutions`. Links shared before the upgrade keep working, including `#anchors`, `/contact?topic=…` and the Decision Grade deep links.
 

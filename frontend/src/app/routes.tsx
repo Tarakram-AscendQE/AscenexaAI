@@ -13,7 +13,8 @@ import SolutionsPage from '@/pages/SolutionsPage';
 export interface PageMeta {
   title: string;
   description: string;
-  canonical?: string;   
+  /** Overrides the canonical address (default: the site address plus the route's path). */
+  canonical?: string;
 }
 
 export interface AppRoute {
@@ -54,10 +55,9 @@ export const ROUTES: readonly AppRoute[] = [
     indexable: true,
     Component: HomePage,
     meta: {
-      /*title: 'AscenexaAI: AI development and engineering',
-      description: 'AI products, business solutions and AI-DLC engineering for GCCs in India, startups and enterprise IT. Build useful AI. Make it dependable.',*/
       title: 'AscenexaAI | AI Development & Engineering for Enterprises',
-      description: 'Build useful AI with AscenexaAI. Explore AI product development, agentic workflows, AI-DLC engineering and enterprise AI solutions for GCCs, startups and enterprises.',
+      description:
+        'Build useful AI with AscenexaAI: AI product development, agentic workflows, AI-DLC engineering and enterprise AI solutions for GCCs, startups and enterprises.',
     },
   },
   {
@@ -188,7 +188,7 @@ export const ROUTES: readonly AppRoute[] = [
     Component: CookiePolicyPage,
     meta: {
       title: 'Cookie Policy | AscenexaAI',
-      description: 'Read the AscendQE Cookie Policy to understand how we use cookies and similar technologies, and how you can manage your preferences.',
+      description: 'Read the AscenexaAI Cookie Policy to understand how we use cookies and similar technologies, and how you can manage your preferences.',
     },
   },
   {
@@ -212,7 +212,3 @@ export function routeFor(pathname: string): AppRoute {
       .replace(/(.)\/+$/, '$1') || '/';
   return ROUTES.find((r) => r.path === p) ?? ROUTES.find((r) => r.path.includes(':') && matchPath(r.path, p)) ?? NOT_FOUND;
 }
-
-// routes.tsx — add to PageMeta interface (around line 13-16)
-
-

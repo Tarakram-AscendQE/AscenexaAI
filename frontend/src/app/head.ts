@@ -7,20 +7,21 @@ import type { AppRoute } from './routes';
 
 const OG_IMAGE = '/assets/og-image.png';
 
-/*export function canonicalUrl(route: AppRoute): string | null {
+/**
+ * The page's canonical address: the address the site serves it at, without a trailing slash
+ * (the server redirects /about/ to /about). A route can name its own with meta.canonical.
+ */
+export function canonicalUrl(route: AppRoute): string | null {
+  if (route.meta.canonical) return route.meta.canonical;
   if (!site.siteUrl || !route.indexable) return null;
   return site.siteUrl + (route.path === '/' ? '/' : route.path);
-}*/
-/*export function canonicalUrl(route: AppRoute): string | null {
-  if (!site.siteUrl || !route.indexable) return null;
-  return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
-}*/
-export function canonicalUrl(route: AppRoute): string | null {
-  if (route.meta?.canonical) return route.meta.canonical;  
-  if (!site.siteUrl || !route.indexable) return null;
-  return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
 }
 
+/** The robots meta tag's content: noindex for the studio, index for public pages, none otherwise. */
+function robotsFor(route: AppRoute): string | null {
+  if (route.noindex) return 'noindex, nofollow';
+  return route.indexable ? 'index, follow' : null;
+}
 
 const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -42,12 +43,8 @@ export function headHtml(route: AppRoute): string {
     `<meta property="og:image:alt" content="${site.name}. Build useful AI. Make it dependable.">`,
     `<meta name="twitter:card" content="summary_large_image">`,
   ];
-  {/*if (route.noindex) tags.push('<meta name="robots" content="noindex, nofollow">');*/}
-  if (route.noindex) {
-  tags.push('<meta name="robots" content="noindex, nofollow">');
-} else if (route.indexable) {
-  tags.push('<meta name="robots" content="index, follow">');
-}
+  const robots = robotsFor(route);
+  if (robots) tags.push(`<meta name="robots" content="${robots}">`);
   if (canonical) tags.push(`<link rel="canonical" href="${escAttr(canonical)}">`, `<meta property="og:url" content="${escAttr(canonical)}">`);
   if (route.id === 'home') {
     const org: Record<string, string> = {
@@ -71,6 +68,18 @@ function setMeta(selector: string, attr: 'content' | 'href', value: string) {
   if (el) el.setAttribute(attr, value);
 }
 
+/** Sets a head tag's value, adding the tag when it is missing, or removes it when there is no value. */
+function putTag(tag: 'meta' | 'link', key: [string, string], attr: 'content' | 'href', value: string | null) {
+  let el = document.head.querySelector(`${tag}[${key[0]}="${key[1]}"]`);
+  if (value === null) return el?.remove();
+  if (!el) {
+    el = document.createElement(tag);
+    el.setAttribute(key[0], key[1]);
+    document.head.append(el);
+  }
+  el.setAttribute(attr, value);
+}
+
 /** Update the live document head after client-side navigation. */
 export function applyHead(route: AppRoute): void {
   const { title, description } = route.meta;
@@ -78,17 +87,8 @@ export function applyHead(route: AppRoute): void {
   setMeta('meta[name="description"]', 'content', description);
   setMeta('meta[property="og:title"]', 'content', title);
   setMeta('meta[property="og:description"]', 'content', description);
-  // Pre-rendered only on the studio; added or removed as the visitor moves between pages.
-  let robots = document.head.querySelector('meta[name="robots"]');
-  if (route.noindex && !robots) {
-    robots = document.createElement('meta');
-    robots.setAttribute('name', 'robots');
-    robots.setAttribute('content', 'noindex, nofollow');
-    document.head.append(robots);
-  } else if (!route.noindex) robots?.remove();
+  putTag('meta', ['name', 'robots'], 'content', robotsFor(route));
   const canonical = canonicalUrl(route);
-  if (canonical) {
-    setMeta('link[rel="canonical"]', 'href', canonical);
-    setMeta('meta[property="og:url"]', 'content', canonical);
-  }
+  putTag('link', ['rel', 'canonical'], 'href', canonical);
+  putTag('meta', ['property', 'og:url'], 'content', canonical);
 }

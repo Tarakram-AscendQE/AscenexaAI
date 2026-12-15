@@ -142,7 +142,7 @@ export const COOKIE_POLICY: CookiePolicyContent = {
         },
         {
           kind: 'p',
-          text: 'These technologies help provide a consistent and secure experience when users access AscendQE services.',
+          text: 'These technologies help provide a consistent and secure experience when users access AscenexaAI services.',
         },
       ],
     },
@@ -160,7 +160,7 @@ export const COOKIE_POLICY: CookiePolicyContent = {
         },
         {
           kind: 'p',
-          text: 'AscendQE does not control cookies placed directly by third-party websites. We encourage users to review the applicable third-party policies.',
+          text: 'AscenexaAI does not control cookies placed directly by third-party websites. We encourage users to review the applicable third-party policies.',
         },
       ],
     },

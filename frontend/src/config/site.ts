@@ -22,7 +22,10 @@ export interface SiteConfig {
   name: string;
   descriptor: string;
   brandLine: string;
-  /** Public address of the site, e.g. https://www.example.com. Empty until the domain is set. */
+  /**
+   * Public address of the site, for canonical links, og:url and sitemap.xml. Kept in the code so the
+   * build never depends on the host passing VITE_SITE_URL to it; VITE_SITE_URL overrides it.
+   */
   siteUrl: string;
   linkedin: string;
   /** Leave empty to show LinkedIn only on the contact page. */
@@ -35,7 +38,7 @@ export const site: SiteConfig = {
   name: 'AscenexaAI',
   descriptor: 'AI development and engineering',
   brandLine: 'Useful AI. Dependable engineering.',
-  siteUrl: validUrl(clean(env.VITE_SITE_URL)),
+  siteUrl: validUrl(clean(env.VITE_SITE_URL), 'https://ascenexaai.com'),
   linkedin: validUrl(clean(env.VITE_LINKEDIN_URL), 'https://www.linkedin.com/in/nag-pusuluri'),
   email: validEmail(clean(env.VITE_CONTACT_EMAIL)),
   founder: 'NAG Pusuluri',

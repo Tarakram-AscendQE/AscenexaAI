@@ -45,27 +45,27 @@ Requires Node.js 22.18 or later (24 recommended, see `.nvmrc`).
 
 ```bash
 npm install          # installs all workspaces
-npm run dev          # the website (http://localhost:5173) and the blog API (:4000) together
+npm run dev          # the website (http://localhost:5175) and the blog API (:4000) together
 ```
 
 The blog needs the API: `npm run dev` starts both, and Vite forwards `/api/` to it. (`npm run dev:web` and `npm run dev:api` start one each.)
 
-Until the database is configured, run the API with its in-memory store: copy `backend/.env.example` to `backend/.env` and set `BLOG_STORE=memory`, `STUDIO_DEV_USERNAME` and `STUDIO_DEV_PASSWORD`. Then sign in at http://localhost:5173/blogs/login. Articles are lost when the API restarts.
+Until the database is configured, run the API with its in-memory store: copy `backend/.env.example` to `backend/.env` and set `BLOG_STORE=memory`, `STUDIO_DEV_USERNAME` and `STUDIO_DEV_PASSWORD`. Then sign in at http://localhost:5175/blogs/login. Articles are lost when the API restarts.
 
-| Command                 | What it does                                                               |
-| ----------------------- | -------------------------------------------------------------------------- |
-| `npm run dev`           | Website and blog API together, with reload on change                        |
-| `npm run dev:web`       | Website only (the blog shows "could not reach the blog service")            |
-| `npm run dev:api`       | Blog API only                                                               |
-| `npm run build`         | Type-check, build and pre-render the site into `frontend/dist/`; compile the API into `backend/dist/` |
-| `npm start`             | Run the built site and API as one production server (single-app hosting)  |
-| `npm run preview`       | Serve `frontend/dist/` like production (clean URLs, 404, security headers) |
-| `npm run lint`          | ESLint (strict type-checked rules, React hooks, accessibility)              |
-| `npm run typecheck`     | TypeScript, all projects                                                    |
-| `npm test`              | Unit, component and API tests (Vitest), both workspaces                     |
-| `npm run test:e2e`      | Browser and accessibility tests (Playwright + axe) against the build and the API |
-| `npm run format`        | Prettier                                                                    |
-| `npm run verify`        | Everything CI runs, in order                                                |
+| Command             | What it does                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------- |
+| `npm run dev`       | Website and blog API together, with reload on change                                                  |
+| `npm run dev:web`   | Website only (the blog shows "could not reach the blog service")                                      |
+| `npm run dev:api`   | Blog API only                                                                                         |
+| `npm run build`     | Type-check, build and pre-render the site into `frontend/dist/`; compile the API into `backend/dist/` |
+| `npm start`         | Run the built site and API as one production server (single-app hosting)                              |
+| `npm run preview`   | Serve `frontend/dist/` like production (clean URLs, 404, security headers)                            |
+| `npm run lint`      | ESLint (strict type-checked rules, React hooks, accessibility)                                        |
+| `npm run typecheck` | TypeScript, all projects                                                                              |
+| `npm test`          | Unit, component and API tests (Vitest), both workspaces                                               |
+| `npm run test:e2e`  | Browser and accessibility tests (Playwright + axe) against the build and the API                      |
+| `npm run format`    | Prettier                                                                                              |
+| `npm run verify`    | Everything CI runs, in order                                                                          |
 
 First time running browser tests: `cd frontend && npx playwright install chromium`.
 
@@ -73,11 +73,11 @@ First time running browser tests: `cd frontend && npx playwright install chromiu
 
 Settings are build-time environment variables. Copy `frontend/.env.example` to `frontend/.env.local`, or set them in CI or the Docker build.
 
-| Variable             | Purpose                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| `VITE_SITE_URL`      | Public address. Adds canonical links and absolute social-preview URLs, writes `sitemap.xml`. |
-| `VITE_CONTACT_EMAIL` | Shows an email address and "Open in email" on the contact page. Empty means LinkedIn only.   |
-| `VITE_LINKEDIN_URL`  | Founder's LinkedIn profile.                                                                   |
+| Variable             | Purpose                                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `VITE_SITE_URL`      | Public address for canonical links, social-preview URLs and `sitemap.xml`. Defaults to `https://ascenexaai.com`. |
+| `VITE_CONTACT_EMAIL` | Shows an email address and "Open in email" on the contact page. Empty means LinkedIn only.                       |
+| `VITE_LINKEDIN_URL`  | Founder's LinkedIn profile.                                                                                      |
 
 These replace v1's `config.js` and `set-domain.py`. The API's runtime settings (database, sign-in secret, image storage) are in `backend/.env.example`.
 

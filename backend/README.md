@@ -26,7 +26,7 @@ Responses are JSON: `{ success: true, data, … }` or `{ success: false, message
 
 ```bash
 cp backend/.env.example backend/.env     # then edit
-npm run dev                              # from the repository root: site on :5173 and this API on :4000
+npm run dev                              # from the repository root: site on :5175 and this API on :4000
 ```
 
 **Before the database exists**, set `BLOG_STORE=memory` and a `STUDIO_DEV_USERNAME` / `STUDIO_DEV_PASSWORD` in `.env`. Articles live in memory and are lost on restart. This mode is refused when `NODE_ENV=production`.

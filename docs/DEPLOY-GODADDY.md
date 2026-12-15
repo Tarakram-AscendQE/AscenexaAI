@@ -34,9 +34,8 @@ Then add:
 | `JWT_SECRET`            | A long random string. Generate one: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `STUDIO_ADMIN_USERNAME` | The first studio login, e.g. `nag@yourdomain.com`                                                              |
 | `STUDIO_ADMIN_PASSWORD` | Its password, at least 12 characters                                                                           |
-| `VITE_SITE_URL`         | `https://www.yourdomain.com` (used at build time for canonical links and the sitemap)                          |
 
-`PORT` is set by the platform; leave it alone. Values are never committed to git: `backend/.env` is for your computer only.
+`PORT` is set by the platform; leave it alone. The site address used for canonical links and `sitemap.xml` (`https://ascenexaai.com`) is kept in `frontend/src/config/site.ts`, because the platform does not pass its variables to the build; a `VITE_SITE_URL` variable there has no effect. Values are never committed to git: `backend/.env` is for your computer only.
 
 ## 3. Deploy
 

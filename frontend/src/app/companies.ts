@@ -19,8 +19,7 @@ export const COMPANY_CONTACT = {
   /** The office on Google Maps. */
   mapUrl: 'https://maps.app.goo.gl/mGt8scxaLDiWHsKB6',
   phoneLabel: '+91 70959 70067',
-  address:
-    'Manjeera Trinity Corporate, Ground Floor, Unit No. 03, KPHB PHASE-III, Kukatpally, Hyderabad, Telangana 500072',
+  address: 'Manjeera Trinity Corporate, Ground Floor, Unit No. 03, KPHB PHASE-III, Kukatpally, Hyderabad, Telangana 500072',
 };
 
 /** The office address as shown line by line (About page "Our location"). */

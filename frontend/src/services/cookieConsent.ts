@@ -53,14 +53,15 @@ export const ALL_CATEGORIES: CookieCategories = {
 
 function isConsentRecord(value: unknown): value is CookieConsentRecord {
   if (!value || typeof value !== 'object') return false;
-  const record = value as Partial<CookieConsentRecord>;
-  const categories = record.categories;
+  // Read from storage, so nothing about its shape can be assumed.
+  const record = value as Partial<Record<keyof CookieConsentRecord, unknown>>;
+  const categories = record.categories as Partial<Record<keyof CookieCategories, unknown>> | null | undefined;
   if (!categories || typeof categories !== 'object') return false;
 
-  const timestamp = Date.parse(record.timestamp ?? '');
+  const timestamp = typeof record.timestamp === 'string' ? Date.parse(record.timestamp) : NaN;
   if (
     record.policyVersion !== COOKIE_CONSENT_POLICY_VERSION ||
-    !['accepted', 'customized', 'rejected'].includes(record.status ?? '') ||
+    (record.status !== 'accepted' && record.status !== 'customized' && record.status !== 'rejected') ||
     !Number.isFinite(timestamp) ||
     timestamp > Date.now() ||
     categories.strictlyNecessary !== true ||
@@ -114,18 +115,51 @@ export function readCookieConsent(): ConsentReadResult {
   }
 }
 
+/** Fired in this tab when a choice is saved; other tabs hear the storage event. */
+const CONSENT_CHANGED_EVENT = 'ascendqe:cookie-consent-changed';
+
+/** For useSyncExternalStore: calls `onChange` when the saved choice may have changed. */
+export function subscribeCookieConsent(onChange: () => void): () => void {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === CONSENT_STORAGE_KEY || event.key === SESSION_REJECTION_KEY) onChange();
+  };
+  window.addEventListener('storage', onStorage);
+  window.addEventListener(CONSENT_CHANGED_EVENT, onChange);
+  return () => {
+    window.removeEventListener('storage', onStorage);
+    window.removeEventListener(CONSENT_CHANGED_EVENT, onChange);
+  };
+}
+
+function storedValues(): string {
+  try {
+    return `${window.localStorage.getItem(CONSENT_STORAGE_KEY)}\n${window.sessionStorage.getItem(SESSION_REJECTION_KEY)}`;
+  } catch {
+    return 'unavailable';
+  }
+}
+
+let snapshot: { stored: string; result: ConsentReadResult } | null = null;
+
+/** For useSyncExternalStore: the saved choice, the same object until the stored values change. */
+export function cookieConsentSnapshot(): ConsentReadResult {
+  if (snapshot?.stored !== storedValues()) {
+    const result = readCookieConsent(); // may remove an invalid or expired record
+    snapshot = { stored: storedValues(), result };
+  }
+  return snapshot.result;
+}
+
 function createRecord(status: CookieConsentRecord['status'], categories: CookieCategories): CookieConsentRecord {
   return { status, categories, timestamp: new Date().toISOString(), policyVersion: COOKIE_CONSENT_POLICY_VERSION };
 }
 
-export function savePersistentConsent(
-  categories: CookieCategories,
-  status: 'accepted' | 'customized'
-): CookieConsentRecord {
+export function savePersistentConsent(categories: CookieCategories, status: 'accepted' | 'customized'): CookieConsentRecord {
   const consent = createRecord(status, categories);
   try {
     window.localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify(consent));
     window.sessionStorage.removeItem(SESSION_REJECTION_KEY);
+    window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     return consent;
   } catch (error) {
     console.error('[Cookie consent] Unable to save persistent preferences:', error);
@@ -138,6 +172,7 @@ export function saveSessionRejection(): CookieConsentRecord {
   try {
     window.localStorage.removeItem(CONSENT_STORAGE_KEY);
     window.sessionStorage.setItem(SESSION_REJECTION_KEY, JSON.stringify(consent));
+    window.dispatchEvent(new Event(CONSENT_CHANGED_EVENT));
     return consent;
   } catch (error) {
     console.error('[Cookie consent] Unable to save this-session rejection:', error);
@@ -221,9 +256,11 @@ function removeCookiesForCategory(category: keyof CookieCategories): void {
     pathParts.pop();
   }
 
+  // Analytics cookies are set on the whole domain (.ascenexaai.com), also when visiting www.
   const host = window.location.hostname;
   const domains = new Set<string | undefined>([undefined, host]);
-  if (host === 'ascendqe.com' || host.endsWith('.ascendqe.com')) domains.add('.ascendqe.com');
+  const labels = host.split('.');
+  if (labels.length >= 2 && !/^[\d.]+$/.test(host)) domains.add(`.${labels.slice(-2).join('.')}`);
 
   for (const name of names) {
     for (const path of paths) {

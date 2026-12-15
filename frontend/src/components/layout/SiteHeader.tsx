@@ -47,13 +47,15 @@ export function SiteHeader({ sticky = true }: { sticky?: boolean }) {
 
   return (
     <header className={cx('z-20 border-b border-navy-line bg-navy text-white theme-navy print:hidden!', sticky ? 'sticky top-0' : 'static')}>
-      <div className={cx(wrap, 'flex min-h-18 items-center gap-6 max-[1000px]:flex-wrap max-[332px]:flex-nowrap max-[332px]:gap-0', open && 'max-[1000px]:pt-3')}>
+      <div
+        className={cx(wrap, 'flex min-h-18 items-center gap-6 max-[1000px]:flex-wrap max-[332px]:flex-nowrap max-[332px]:gap-0', open && 'max-[1000px]:pt-3')}
+      >
         <Link className="block flex-none leading-[0]" to="/" aria-label={`${site.name} home`}>
           <img className="block h-auto w-[214px] max-[1000px]:w-[190px] max-[332px]:w-[160px]" src={logoReverse} alt={site.name} width="214" height="39" />
         </Link>
         <button
           ref={toggleRef}
-          className="ml-auto hidden rounded-md border border-navy-line bg-transparent px-3.5 py-[9px] text-[15px] font-bold text-white max-[1000px]:js:block max-[332px]:px-2.5"
+          className="ml-auto hidden rounded-md border border-navy-line bg-transparent px-3.5 py-[9px] text-[15px] font-bold text-white max-[332px]:px-2.5 max-[1000px]:js:block"
           type="button"
           aria-expanded={open}
           aria-controls="site-nav"

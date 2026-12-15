@@ -16,7 +16,7 @@ const OG_IMAGE = '/assets/og-image.png';
   return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
 }*/
 export function canonicalUrl(route: AppRoute): string | null {
-  if (route.meta?.canonical) return route.meta.canonical;   // <-- add this
+  if (route.meta?.canonical) return route.meta.canonical;  
   if (!site.siteUrl || !route.indexable) return null;
   return `${site.siteUrl}${route.path === '/' ? '/' : `${route.path}/`}`;
 }

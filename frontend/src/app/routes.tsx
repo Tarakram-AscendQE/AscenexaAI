@@ -13,6 +13,7 @@ import SolutionsPage from '@/pages/SolutionsPage';
 export interface PageMeta {
   title: string;
   description: string;
+  canonical?: string;   
 }
 
 export interface AppRoute {
@@ -213,9 +214,5 @@ export function routeFor(pathname: string): AppRoute {
 }
 
 // routes.tsx — add to PageMeta interface (around line 13-16)
-export interface PageMeta {
-  title: string;
-  description: string;
-  canonical?: string;   // <-- add this
-}
+
 

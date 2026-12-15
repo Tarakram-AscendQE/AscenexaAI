@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const PAGES = [
-  ['/', 'AscenexaAI: AI development and engineering'],
+  ['/', 'AscenexaAI | AI Development & Engineering for Enterprises'],
   ['/solutions', 'Solutions: Pursuit Desk, Qivvera and more | AscenexaAI'],
   ['/ai-dlc', 'AI-DLC harness engineering and skill programs | AscenexaAI'],
   ['/services', 'AI engineering services | AscenexaAI'],
@@ -9,6 +9,7 @@ const PAGES = [
   ['/about', 'About AscenexaAI: useful AI, dependable engineering'],
   ['/contact', 'Contact AscenexaAI'],
   ['/privacy', 'Privacy | AscenexaAI'],
+  ['/cookie-policy', 'Cookie Policy | AscenexaAI'],
 ] as const;
 
 /** Fail on any console error: hydration mismatches, CSP violations, runtime errors. */
@@ -36,6 +37,25 @@ for (const [path, title] of PAGES) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test('Google Tag Manager loads only after cookies are accepted, within the CSP', async ({ page }) => {
+  const errors = watchConsole(page);
+  const gtm: string[] = [];
+  // Answer for Google, so the test needs no network; the browser still checks the address against the CSP.
+  await page.route('https://*.googletagmanager.com/**', (route) => {
+    gtm.push(route.request().url());
+    return route.fulfill({ contentType: 'text/javascript', body: '' });
+  });
+  await page.goto('/about');
+  const banner = page.getByRole('complementary', { name: 'Cookie consent' });
+  await expect(banner).toBeVisible();
+  expect(gtm).toEqual([]);
+  await banner.getByRole('button', { name: 'Accept' }).click();
+  await expect(banner).toBeHidden();
+  await expect.poll(() => gtm.length).toBe(1);
+  expect(gtm[0]).toContain('googletagmanager.com/gtm.js?id=GTM-');
+  expect(errors).toEqual([]);
+});
 
 test('unknown addresses get the 404 page with a 404 status', async ({ page }) => {
   const res = await page.goto('/no-such-page');

@@ -1,9 +1,7 @@
 // Cookie Policy text (from the previous AscendQE site, unchanged).
 
 export type CookiePolicyBlock =
-  | { kind: 'p'; text: string }
-  | { kind: 'h3'; text: string }
-  | { kind: 'list'; items: (string | { term: string; text: string })[] };
+  { kind: 'p'; text: string } | { kind: 'h3'; text: string } | { kind: 'list'; items: (string | { term: string; text: string })[] };
 
 interface CookiePolicySection {
   id: string;
@@ -23,8 +21,7 @@ interface CookiePolicyContent {
 
 export const COOKIE_POLICY: CookiePolicyContent = {
   title: 'Cookie Policy',
-  description:
-    'Read the AscenexaAI Cookie Policy to understand how we use cookies and similar technologies, and how you can manage your preferences.',
+  description: 'Read the AscenexaAI Cookie Policy to understand how we use cookies and similar technologies, and how you can manage your preferences.',
   canonicalPath: '/cookie-policy',
   lastUpdated: '13 November 2026',
   sections: [

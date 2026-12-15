@@ -3,6 +3,7 @@ import { matchPath } from 'react-router';
 import AboutPage from '@/pages/AboutPage';
 import AiDlcPage from '@/pages/AiDlcPage';
 import ContactPage from '@/pages/ContactPage';
+import CookiePolicyPage from '@/pages/CookiePolicyPage';
 import HomePage from '@/pages/HomePage';
 import NotFoundPage from '@/pages/NotFoundPage';
 import PrivacyPage from '@/pages/PrivacyPage';
@@ -175,7 +176,18 @@ export const ROUTES: readonly AppRoute[] = [
     Component: PrivacyPage,
     meta: {
       title: 'Privacy | AscenexaAI',
-      description: 'This website sets no cookies and loads nothing from third parties. Decision Grade keeps your data in your browser.',
+      description: 'Read the AscenexaAI Cookie Policy and manage your cookie preferences. Decision Grade keeps your data in your browser.',
+    },
+  },
+  {
+    id: 'cookie-policy',
+    path: '/cookie-policy',
+    file: 'cookie-policy.html',
+    indexable: true,
+    Component: CookiePolicyPage,
+    meta: {
+      title: 'Cookie Policy | AscenexaAI',
+      description: 'Read the AscendQE Cookie Policy to understand how we use cookies and similar technologies, and how you can manage your preferences.',
     },
   },
   {

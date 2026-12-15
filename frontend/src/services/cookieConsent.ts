@@ -1,5 +1,6 @@
-// Cookie consent (from the previous AscendQE site): stores the visitor's choice and loads Google Tag Manager
-// only after Analytics or Marketing is allowed. Google Consent Mode signals are sent before any tag loads.
+// Cookie consent (from the previous AscendQE site): stores the visitor's choice and passes it to Google
+// Consent Mode. Google Tag Manager is in index.html for every visitor, after public/gtm-consent.js has set
+// every purpose to denied; Google Analytics sets cookies only once the visitor accepts here.
 
 export const COOKIE_CONSENT_POLICY_VERSION = '1.0';
 /** An "accept" choice is kept for 180 days; a "reject" lasts for this browser session only. */
@@ -9,7 +10,6 @@ export const CONSENT_STORAGE_KEY = 'ascendqe.cookie-consent';
 export const SESSION_REJECTION_KEY = 'ascendqe.cookie-rejection';
 /** Fired by the footer "Cookie settings" link to show the consent banner again. */
 export const OPEN_COOKIE_SETTINGS_EVENT = 'ascendqe:open-cookie-settings';
-const GTM_CONTAINER_ID = 'GTM-WDLL75BR';
 
 export interface CookieCategories {
   strictlyNecessary: true;
@@ -180,30 +180,30 @@ export function saveSessionRejection(): CookieConsentRecord {
   }
 }
 
-let gtmLoadStarted = false;
-let gtmConsentDefaultsSet = false;
-let gtmStartEventQueued = false;
-
-function pushGtmConsent(consent: CookieConsentRecord | null): void {
-  window.dataLayer = window.dataLayer || [];
-  // gtag must push the `arguments` object itself (Google's snippet), not an array copy.
-  window.gtag = function gtag() {
-    // eslint-disable-next-line prefer-rest-params
-    window.dataLayer?.push(arguments);
+function denyAll(): Record<string, string | number> {
+  return {
+    analytics_storage: 'denied',
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    functionality_storage: 'denied',
+    personalization_storage: 'denied',
+    security_storage: 'granted',
+    wait_for_update: 500,
   };
+}
 
-  if (!gtmConsentDefaultsSet) {
-    window.gtag('consent', 'default', {
-      analytics_storage: 'denied',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied',
-      functionality_storage: 'denied',
-      personalization_storage: 'denied',
-      security_storage: 'granted',
-      wait_for_update: 500,
-    });
-    gtmConsentDefaultsSet = true;
+/** Sends the visitor's choice to Google Consent Mode. */
+function pushGtmConsent(consent: CookieConsentRecord | null): void {
+  if (!window.gtag) {
+    // public/gtm-consent.js normally sets this up, with the defaults, before the page loads.
+    window.dataLayer = window.dataLayer || [];
+    // gtag must push the `arguments` object itself (Google's snippet), not an array copy.
+    window.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer?.push(arguments);
+    };
+    window.gtag('consent', 'default', denyAll());
   }
 
   const granted = consent?.categories;
@@ -216,26 +216,6 @@ function pushGtmConsent(consent: CookieConsentRecord | null): void {
     personalization_storage: granted?.functional ? 'granted' : 'denied',
     security_storage: 'granted',
   });
-}
-
-function loadGoogleTagManager(): void {
-  if (gtmLoadStarted || document.getElementById('ascendqe-gtm')) return;
-  gtmLoadStarted = true;
-
-  const script = document.createElement('script');
-  script.id = 'ascendqe-gtm';
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtm.js?id=${GTM_CONTAINER_ID}`;
-  if (!gtmStartEventQueued) {
-    window.dataLayer?.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
-    gtmStartEventQueued = true;
-  }
-  script.onerror = () => {
-    gtmLoadStarted = false;
-    script.remove();
-    console.error('[Cookie consent] Google Tag Manager failed to load.');
-  };
-  document.head.appendChild(script);
 }
 
 const TRACKING_COOKIES: Array<{ pattern: RegExp; category: keyof CookieCategories }> = [
@@ -272,12 +252,11 @@ function removeCookiesForCategory(category: keyof CookieCategories): void {
   }
 }
 
-/** Sends the consent signals, removes cookies of refused categories and loads GTM when allowed. */
+/** Sends the consent signals and removes cookies of refused categories. */
 export function applyCookieConsent(consent: CookieConsentRecord | null): void {
   pushGtmConsent(consent);
   if (!consent?.categories.analytics) removeCookiesForCategory('analytics');
   if (!consent?.categories.marketing) removeCookiesForCategory('marketing');
-  if (consent?.categories.analytics || consent?.categories.marketing) loadGoogleTagManager();
 }
 
 /** Opens the consent banner from anywhere (footer "Cookie settings"). */

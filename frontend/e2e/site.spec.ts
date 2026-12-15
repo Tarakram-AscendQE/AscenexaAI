@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 
 const PAGES = [
   ['/', 'AscenexaAI | AI Development & Engineering for Enterprises'],
@@ -38,22 +38,33 @@ for (const [path, title] of PAGES) {
   });
 }
 
-test('Google Tag Manager loads only after cookies are accepted, within the CSP', async ({ page }) => {
+test('Google Tag Manager is in every page, with tracking denied until cookies are accepted', async ({ page, googleRequests }) => {
   const errors = watchConsole(page);
-  const gtm: string[] = [];
-  // Answer for Google, so the test needs no network; the browser still checks the address against the CSP.
-  await page.route('https://*.googletagmanager.com/**', (route) => {
-    gtm.push(route.request().url());
-    return route.fulfill({ contentType: 'text/javascript', body: '' });
-  });
   await page.goto('/about');
+  // In the page's HTML itself (View page source), as Google's install checks expect.
+  await expect(page.locator('head script[src*="googletagmanager.com/gtm.js?id=GTM-"]')).toHaveCount(1);
+  await expect.poll(() => googleRequests.some((u) => u.includes('gtm.js?id=GTM-'))).toBe(true);
+  const consent = () =>
+    page.evaluate(() =>
+      ((window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [])
+        .filter((e): e is ArrayLike<unknown> => typeof e === 'object' && e !== null && 'length' in e)
+        .map((e) => Array.from(e))
+        .filter((c) => c[0] === 'consent')
+        .map((c) => [c[1], (c[2] as { analytics_storage: string }).analytics_storage]),
+    );
+  expect((await consent())[0]).toEqual(['default', 'denied']);
+
   const banner = page.getByRole('complementary', { name: 'Cookie consent' });
-  await expect(banner).toBeVisible();
-  expect(gtm).toEqual([]);
   await banner.getByRole('button', { name: 'Accept' }).click();
   await expect(banner).toBeHidden();
-  await expect.poll(() => gtm.length).toBe(1);
-  expect(gtm[0]).toContain('googletagmanager.com/gtm.js?id=GTM-');
+  expect((await consent()).at(-1)).toEqual(['update', 'granted']);
+
+  // On the next visit the saved choice applies before Tag Manager starts.
+  await page.reload();
+  expect((await consent()).slice(0, 2)).toEqual([
+    ['default', 'denied'],
+    ['update', 'granted'],
+  ]);
   expect(errors).toEqual([]);
 });
 

@@ -1,6 +1,6 @@
 /**
  * Writes a static HTML file for every route, using the server build of the app (dist-ssr/).
- * Also writes robots.txt and, when VITE_SITE_URL is set, sitemap.xml.
+ * Also writes robots.txt and, when the site has an address (src/config/site.ts), sitemap.xml.
  * Run by `npm run build` after the client and server builds.
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -51,7 +51,7 @@ if (base) {
   console.log(`  wrote sitemap.xml and robots.txt for ${base}`);
 } else {
   await writeFile(path.join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
-  console.log('  VITE_SITE_URL is not set: no canonical links or sitemap.xml (set it before launch).');
+  console.log('  No site address (src/config/site.ts): no canonical links or sitemap.xml.');
 }
 
 await rm(ssr, { recursive: true, force: true });

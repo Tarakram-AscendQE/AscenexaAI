@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 
 const PAGES = [
-  ['/', 'AscenexaAI: AI development and engineering'],
+  ['/', 'AscenexaAI | AI Development & Engineering for Enterprises'],
   ['/solutions', 'Solutions: Pursuit Desk, Qivvera and more | AscenexaAI'],
   ['/ai-dlc', 'AI-DLC harness engineering and skill programs | AscenexaAI'],
   ['/services', 'AI engineering services | AscenexaAI'],
@@ -9,6 +9,7 @@ const PAGES = [
   ['/about', 'About AscenexaAI: useful AI, dependable engineering'],
   ['/contact', 'Contact AscenexaAI'],
   ['/privacy', 'Privacy | AscenexaAI'],
+  ['/cookie-policy', 'Cookie Policy | AscenexaAI'],
 ] as const;
 
 /** Fail on any console error: hydration mismatches, CSP violations, runtime errors. */
@@ -36,6 +37,36 @@ for (const [path, title] of PAGES) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test('Google Tag Manager is in every page, with tracking denied until cookies are accepted', async ({ page, googleRequests }) => {
+  const errors = watchConsole(page);
+  await page.goto('/about');
+  // In the page's HTML itself (View page source), as Google's install checks expect.
+  await expect(page.locator('head script[src*="googletagmanager.com/gtm.js?id=GTM-"]')).toHaveCount(1);
+  await expect.poll(() => googleRequests.some((u) => u.includes('gtm.js?id=GTM-'))).toBe(true);
+  const consent = () =>
+    page.evaluate(() =>
+      ((window as unknown as { dataLayer?: unknown[] }).dataLayer ?? [])
+        .filter((e): e is ArrayLike<unknown> => typeof e === 'object' && e !== null && 'length' in e)
+        .map((e) => Array.from(e))
+        .filter((c) => c[0] === 'consent')
+        .map((c) => [c[1], (c[2] as { analytics_storage: string }).analytics_storage]),
+    );
+  expect((await consent())[0]).toEqual(['default', 'denied']);
+
+  const banner = page.getByRole('complementary', { name: 'Cookie consent' });
+  await banner.getByRole('button', { name: 'Accept' }).click();
+  await expect(banner).toBeHidden();
+  expect((await consent()).at(-1)).toEqual(['update', 'granted']);
+
+  // On the next visit the saved choice applies before Tag Manager starts.
+  await page.reload();
+  expect((await consent()).slice(0, 2)).toEqual([
+    ['default', 'denied'],
+    ['update', 'granted'],
+  ]);
+  expect(errors).toEqual([]);
+});
 
 test('unknown addresses get the 404 page with a 404 status', async ({ page }) => {
   const res = await page.goto('/no-such-page');

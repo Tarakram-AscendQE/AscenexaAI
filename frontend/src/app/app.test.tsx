@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
-import { headHtml } from './head';
+import { applyHead, headHtml } from './head';
 import { ROUTES, routeFor } from './routes';
 
 describe('routes', () => {
@@ -34,11 +34,32 @@ describe('routes', () => {
 
   it('writes escaped head tags, with structured data on the home page only', () => {
     const home = headHtml(routeFor('/'));
-    expect(home).toContain('<title>AscenexaAI: AI development and engineering</title>');
+    expect(home).toContain('<title>AscenexaAI | AI Development &amp; Engineering for Enterprises</title>');
     expect(home).toContain('application/ld+json');
     expect(headHtml(routeFor('/about'))).not.toContain('ld+json');
-    // No VITE_SITE_URL in tests: no canonical link until the domain is set.
-    expect(home).not.toContain('rel="canonical"');
+  });
+
+  it('links each public page to its canonical address, without the build being given one', () => {
+    // No VITE_SITE_URL in tests: the address kept in src/config/site.ts.
+    expect(headHtml(routeFor('/'))).toContain('<link rel="canonical" href="https://ascenexaai.com/">');
+    const about = headHtml(routeFor('/about/'));
+    // Without a trailing slash: the server redirects /about/ to /about.
+    expect(about).toContain('<link rel="canonical" href="https://ascenexaai.com/about">');
+    expect(about).toContain('<meta property="og:url" content="https://ascenexaai.com/about">');
+    expect(about).toContain('<meta name="robots" content="index, follow">');
+    const login = headHtml(routeFor('/blogs/login'));
+    expect(login).not.toContain('rel="canonical"');
+    expect(login).not.toContain('index, follow');
+  });
+
+  it('keeps the canonical link and robots tag right while moving between pages', () => {
+    applyHead(routeFor('/blogs/login'));
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow');
+    applyHead(routeFor('/services'));
+    expect(document.head.querySelector('link[rel="canonical"]')).toHaveAttribute('href', 'https://ascenexaai.com/services');
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'index, follow');
+    expect(document.head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
   });
 });
 

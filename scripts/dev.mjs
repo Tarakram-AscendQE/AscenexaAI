@@ -1,5 +1,5 @@
 /**
- * `npm run dev`: the website (Vite, http://localhost:5173) and the blog API (http://localhost:4000)
+ * `npm run dev`: the website (Vite, http://localhost:5175) and the blog API (http://localhost:4000)
  * together, with prefixed output. Ctrl+C stops both. Vite forwards /api/ and /uploads/ to the API.
  */
 import { spawn } from 'node:child_process';

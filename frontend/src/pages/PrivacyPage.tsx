@@ -35,34 +35,35 @@ export default function PrivacyPage() {
               sites.
             </p>
             <p>
-              Like any website, the company that hosts these pages may keep standard server logs, such as the address your request came from and the page requested.
+              Like any website, the company that hosts these pages may keep standard server logs, such as the address your request came from and the page
+              requested.
             </p>
           </NumberedSection>
           <NumberedSection number="02" title="Decision Grade">
             <p>
-              Decision Grade runs entirely in your browser. The bets you enter, the scores you give and any logo you add are stored in your browser's local storage
-              on your device, so that they are still there when you come back. They are never sent to AscenexaAI or to anyone else. The page contains no code that
-              transmits what you type, and the site's security policy blocks connections to any other website.
+              Decision Grade runs entirely in your browser. The bets you enter, the scores you give and any logo you add are stored in your browser's local
+              storage on your device, so that they are still there when you come back. They are never sent to AscenexaAI or to anyone else. The page contains no
+              code that transmits what you type, and the site's security policy blocks connections to any other website.
             </p>
             <p>
-              To remove your bets, use Delete inside the tool or clear this site's data in your browser. If you use Back up or restore, the backup is a file or text
-              that you hold.
+              To remove your bets, use Delete inside the tool or clear this site's data in your browser. If you use Back up or restore, the backup is a file or
+              text that you hold.
             </p>
           </NumberedSection>
           <NumberedSection number="03" title="The blog">
             <p>
-              Blog articles are loaded from this website's own server as you read them. Reading the blog needs no account and sets no cookies; the requests appear
-              in the standard server logs described above.
+              Blog articles are loaded from this website's own server as you read them. Reading the blog needs no account and sets no cookies; the requests
+              appear in the standard server logs described above.
             </p>
             <p>
-              Our authors sign in to a separate studio to write articles. Their sign-in is kept in the browser tab until it is closed. There is no public sign-up,
-              and visitors are never asked to sign in.
+              Our authors sign in to a separate studio to write articles. Their sign-in is kept in the browser tab until it is closed. There is no public
+              sign-up, and visitors are never asked to sign in.
             </p>
           </NumberedSection>
           <NumberedSection number="04" title="The contact page">
             <p>
-              The note builder on the contact page sends nothing. It writes a note in your browser for you to copy. If you then send us that note through LinkedIn
-              or email, that service's own privacy terms apply to the message.
+              The note builder on the contact page sends nothing. It writes a note in your browser for you to copy. If you then send us that note through
+              LinkedIn or email, that service's own privacy terms apply to the message.
             </p>
           </NumberedSection>
           <NumberedSection number="05" title="Questions">

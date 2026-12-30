@@ -4,7 +4,7 @@ These items are carried over from the v1 handover (26 November 2026), plus what 
 
 ## Decisions to confirm
 
-- [ ] **Domain.** Set `VITE_SITE_URL` (CI variable or Docker build argument). Without it there are no canonical links and no `sitemap.xml`.
+- [ ] **Domain.** The site address for canonical links and `sitemap.xml` is `https://ascenexaai.com`, kept in `frontend/src/config/site.ts`. Change it there (or set `VITE_SITE_URL` at build time) if the domain changes.
 - [ ] **Contact route.** LinkedIn is the only verified contact. To offer email, set `VITE_CONTACT_EMAIL`.
 - [ ] **Privacy page.** It states the site sets no cookies and loads nothing from third parties. That is true today. If analytics or a chat widget is added, update `PrivacyPage.tsx`, the footer line and the CSP in `scripts/security-headers.ts` (a test keeps nginx and `_headers` in step).
 - [ ] **Brand kit consistency.** The brand guide (brand kit v1.0, kept outside this repository) still names small and medium US IT services firms as the third audience. The site says enterprise IT. Update the guide.

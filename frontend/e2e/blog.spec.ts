@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './test.ts';
 import { STUDIO_USER } from './studio-user.ts';
 
 /** Blog and studio against the real API (in-memory store). Titles are unique per test so parallel runs never collide. */

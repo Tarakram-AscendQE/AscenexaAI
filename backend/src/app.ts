@@ -2,6 +2,7 @@
  * The Express application. Built from its dependencies so tests can run it against the in-memory
  * store; server.ts wires in the real ones.
  */
+import compression from 'compression';
 import express, { type Express, type RequestHandler } from 'express';
 import type { Config } from './config.ts';
 import { authRouter } from './auth/auth.ts';
@@ -38,6 +39,8 @@ export function createApp({ config, blogs, users, images, siteDir }: AppDeps): E
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
   app.set('etag', false);
+  // Must come before the routes. Compresses text (pages, JS, CSS, JSON); images are already compressed and skipped.
+  app.use(compression());
 
   app.get('/healthz', apiHeaders, (_req, res) => {
     res.type('text/plain').send('ok\n');

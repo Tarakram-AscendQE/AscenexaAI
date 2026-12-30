@@ -26,6 +26,7 @@ beforeAll(async () => {
     'blog-article.html': 'article shell',
     'blogs/login.html': 'studio',
     'static/app-123.js': 'js',
+    'static/large-123.js': 'x'.repeat(5000),
     'assets/og-image.png': 'png',
     'site.webmanifest': '{}',
     robots: 'x',
@@ -48,6 +49,11 @@ afterAll(async () => {
 const get = (p: string) => fetch(base + p, { redirect: 'manual' });
 
 describe('site serving', () => {
+  it('compresses text files, not images', async () => {
+    expect((await get('/static/large-123.js')).headers.get('content-encoding')).toMatch(/^(br|gzip)$/);
+    expect((await get('/assets/og-image.png')).headers.get('content-encoding')).toBeNull();
+  });
+
   it('reads the security headers from the build’s _headers file', () => {
     expect(readSecurityHeaders(dir)).toEqual({ 'Content-Security-Policy': CSP, 'X-Frame-Options': 'DENY' });
   });
